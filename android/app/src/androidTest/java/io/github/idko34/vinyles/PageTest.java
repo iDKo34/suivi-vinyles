@@ -113,6 +113,12 @@ public class PageTest {
         attend("window.res&&res.fin", 150);
         String r = js("JSON.stringify(res)");
         android.util.Log.i("chromium", "CONSOLE code " + r);
+        if (r.contains("ko")) {
+            // La base des codes-barres limite le nombre de demandes par adresse, et celle de GitHub Actions est partagée : on ne juge l'appli que si la base répond.
+            js("window.upc=null;(a=>window.natifRepond=(n,v)=>n==='upc'?upc=v?'oui':'non':a(n,v))(window.natifRepond);VinylesNatif.va('upc','https://api.upcitemdb.com/prod/trial/lookup?upc=602577587924')");
+            attend("window.upc", 60);
+            org.junit.Assume.assumeTrue("la base des codes-barres refuse de répondre", "\"oui\"".equals(js("upc")));
+        }
         assertTrue(r, r.contains("Death Race") && r.toLowerCase().contains("juice"));
         assertEquals(r, "true", js("res.d.photo>5000"));
         js("window.res=null;claude.use('catalogue').then(async c=>{res=[(await c.pochette('Juice WRLD','Death Race for Love'))?.size>5000,(await c.pochette('Zzqx Inconnu','Disque qui n existe pas'))===null]}).catch(e=>res=String(e.message||e))");
