@@ -25,6 +25,7 @@ android {
         isMinifyEnabled = false
         if (keystore != null) signingConfig = signingConfigs.getByName("perso")
     }
+    buildFeatures.buildConfig = true
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

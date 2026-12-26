@@ -15,3 +15,9 @@ Appli Android perso pour suivre une collection de vinyles : disques, appartenanc
 GitHub Actions fabrique l'APK et le teste sur un téléphone simulé ; le résultat et les captures vont sur la branche `sorties`.
 
 `web/vendor/` : [ZXing](https://github.com/zxing-js/library) 0.21.3. `web/fonts/` : Figtree et Gabarito. Licences jointes.
+
+## Mettre à jour l'appli
+
+Modifier `web/`, lancer `python3 publier.py`, puis pousser sur `main` : GitHub Pages publie les fichiers, l'appli les télécharge à l'ouverture, les vérifie et les utilise au lancement suivant (`Maj.java`). Si une nouvelle page ne démarre pas, l'appli revient à celle de l'APK. Seul un changement dans `android/` demande un nouvel APK.
+
+APK signé à installer : [vinyles.apk](https://idko34.github.io/suivi-vinyles/vinyles.apk).

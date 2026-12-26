@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
 
     private final ExecutorService fond = Executors.newFixedThreadPool(3);
     private Disques disques;
+    private Maj maj;
     WebView web; // lu par le test
     private ValueCallback<Uri[]> picking;
     private PermissionRequest asking;
@@ -62,6 +63,8 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         disques = new Disques(this);
+        maj = new Maj(this);
+        fond.execute(() -> maj.cherche(MainActivity::octets));
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(getColor(R.color.red));
         View bas = new View(this);
@@ -122,8 +125,8 @@ public class MainActivity extends Activity {
                     return f == null || !f.exists() ? absent() : reponse("image/jpeg", new FileInputStream(f));
                 }
                 String type = TYPES.get(p.substring(p.lastIndexOf('.') + 1));
-                if (type == null) return absent();
-                InputStream i = getAssets().open(p);
+                if (type == null || p.contains("..")) return absent();
+                InputStream i = maj.ouvre(p);
                 if (!p.equals("index.html")) return reponse(type, i);
                 // Dans l'appli, la page reçoit le pont et les polices embarquées.
                 String page = new String(Disques.lit(i, 4 << 20), StandardCharsets.UTF_8)
@@ -186,12 +189,12 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Seuls le catalogue et les pochettes sont joignables, toujours en https. */
+    /** Seuls le catalogue, les pochettes et les mises à jour sont joignables, toujours en https. */
     private static boolean permis(URL u) {
         String h = u.getHost();
-        return "https".equals(u.getProtocol()) && (h.equals("musicbrainz.org") || h.equals("coverartarchive.org") || h.equals("archive.org") || h.endsWith(".archive.org"));
+        return "https".equals(u.getProtocol()) && (h.equals("idko34.github.io") || h.equals("musicbrainz.org") || h.equals("coverartarchive.org") || h.equals("archive.org") || h.endsWith(".archive.org"));
     }
-    private static String telecharge(String adresse) {
+    private static byte[] octets(String adresse) {
         try {
             URL u = new URL(adresse);
             for (int saut = 0, reprises = 0; saut < 6; saut++) {
@@ -203,7 +206,7 @@ public class MainActivity extends Activity {
                 c.setRequestProperty("User-Agent", "MesVinyles/1.0 (application Android personnelle)");
                 try {
                     int code = c.getResponseCode();
-                    if (code == 200) try (InputStream i = c.getInputStream()) { return Base64.encodeToString(Disques.lit(i, 8 << 20), Base64.NO_WRAP); }
+                    if (code == 200) try (InputStream i = c.getInputStream()) { return Disques.lit(i, 8 << 20); }
                     // MusicBrainz répond souvent 503 quand il est chargé : la même demande passe un peu plus tard.
                     if (code == 503 && reprises < 4) { saut--; Thread.sleep(1200L * ++reprises); continue; }
                     String suite = c.getHeaderField("Location");
@@ -221,12 +224,13 @@ public class MainActivity extends Activity {
 
     /** Appelé depuis la page, hors du fil d'affichage. */
     private final class Pont {
+        @JavascriptInterface public void vivante() { maj.vivante(); }
         @JavascriptInterface public String tout() { return disques.tout().toString(); }
         @JavascriptInterface public boolean pose(String id, String corps) { return disques.pose(id, corps); }
         @JavascriptInterface public void retire(String id) { disques.retire(id); }
         @JavascriptInterface public boolean photo(String id, String image) { return disques.posePhoto(id, Disques.base64(image)); }
         @JavascriptInterface public void oubliePhoto(String id) { File f = disques.photo(id); if (f != null) f.delete(); }
-        @JavascriptInterface public void va(String n, String url) { fond.execute(() -> repond(n, telecharge(url))); }
+        @JavascriptInterface public void va(String n, String url) { fond.execute(() -> { byte[] b = octets(url); repond(n, b == null ? null : Base64.encodeToString(b, Base64.NO_WRAP)); }); }
         @JavascriptInterface public void sauvegarde(String n) { choisit(n, () -> cree("mes-vinyles-" + java.time.LocalDate.now() + ".zip", "application/zip", BACKUP)); }
         @JavascriptInterface public void restaure(String n) { choisit(n, () -> ouvre("*/*", RESTORE)); }
         @JavascriptInterface public void vibre() { getSystemService(Vibrator.class).vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE)); }

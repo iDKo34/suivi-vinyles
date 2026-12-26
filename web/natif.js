@@ -22,7 +22,10 @@ const doc = (id = crypto.randomUUID()) => ({
   update: async d => { const o = lignes.get(id); if (!o) refus('unavailable'); pose(id, { ...o.data(), ...structuredClone(d) }); },
   delete: async () => { N.retire(id); lignes.delete(id); diffuse(); },
 });
-const db = { collection: () => ({ doc, onSnapshot(f) { abonnes.add(f); relire(); return () => abonnes.delete(f); } }) };
+// Le premier affichage de la liste confirme à l'appli que cette version de la page marche.
+let dite = false;
+const affiche = f => q => { f(q); if (!dite) { dite = true; N.vivante(); } };
+const db = { collection: () => ({ doc, onSnapshot(g) { const f = affiche(g); abonnes.add(f); relire(); return () => abonnes.delete(f); } }) };
 
 /* ---------- photos ---------- */
 const enTexte = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = ko; r.readAsDataURL(b); });
