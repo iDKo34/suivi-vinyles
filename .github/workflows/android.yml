@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: android
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,6 +27,8 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Libérer de l'espace pour le téléphone simulé
+        run: sudo rm -rf /usr/local/lib/android/sdk/ndk /usr/share/dotnet /opt/ghc /usr/local/.ghcup
       - name: Tester sur un téléphone simulé
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -31,6 +36,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          disk-size: 3G
+          emulator-boot-timeout: 300
           working-directory: android
           script: bash essai.sh
       # Résultat du dernier passage, sur une branche à part qui ne garde pas d'historique.
