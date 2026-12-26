@@ -141,8 +141,8 @@ public class PageTest {
     @Test public void rechercheQuiRepond() throws Exception {
         ouvre();
         attend("document.getElementById('add')&&!document.getElementById('add').hidden", 60);
-        js("window.res=null;claude.use('catalogue').then(async c=>{const o=[];for(const q of['toxicity','Toxicity','juice world death race','nevermind nirvana','toxicity system of a down']){const t=Date.now(),L=await c.chercher(q).catch(e=>String(e.message));o.push([q,Date.now()-t,L.slice?.(0,3).map?.(f=>f.title+' / '+f.artist+(f.groupe?'':' (secours)'))||L])}res=o})");
-        attend("window.res", 170);
+        js("window.res=null;claude.use('catalogue').then(async c=>{const o=[];for(const q of['toxicity','Toxicity','juice world death race','nevermind nirvana','toxicity system of a down']){const t=Date.now(),D=await c.chercher(q).catch(e=>String(e.message)),n=L=>L.slice?.(0,3).map?.(f=>f.title+' / '+f.artist+(f.groupe?'':' (secours)'))||L,t1=Date.now()-t;o.push([q,t1,n(D.suite&&await D.suite||D),n(D)])}res=o})");
+        attend("window.res", 280);
         String r = js("JSON.stringify(res)");
         android.util.Log.i("chromium", "CONSOLE recherches " + r);
         assertEquals(r, "true", js("res.every(x=>Array.isArray(x[2])&&x[2].length>0)&&res[0][2].some(x=>/system of a down/i.test(x))&&/^nevermind/i.test(res[3][2][0])&&/^toxicity/i.test(res[4][2][0])"));

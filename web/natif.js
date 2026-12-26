@@ -115,10 +115,14 @@ function classe(L, M, combien = 20) {
 }
 /** Deuxième catalogue (iTunes), quand MusicBrainz ne répond pas ou n'a pas l'image. */
 const itunes = async texte => {
-  const r = await appel('https://itunes.apple.com/search?' + new URLSearchParams({ term: texte, entity: 'album', country: 'FR', limit: 100 }));
-  if (!r) refus('reseau');
-  const L = JSON.parse(new TextDecoder().decode(await enBlob(r, '').arrayBuffer())).results || [];
-  return L.filter(a => a.collectionName).map(a => {
+  // Bien des albums manquent dans une boutique et pas dans l'autre : on mêle les deux, dans leur ordre.
+  const R = await Promise.all(['US', 'FR'].map(async pays => {
+    const r = await appel('https://itunes.apple.com/search?' + new URLSearchParams({ term: texte, entity: 'album', country: pays, limit: 100 }));
+    return r && (JSON.parse(new TextDecoder().decode(await enBlob(r, '').arrayBuffer())).results || []);
+  }));
+  if (!R.some(Boolean)) refus('reseau');
+  const [A, B] = R.map(L => L || []), L = Array.from({ length: Math.max(A.length, B.length) }, (_, i) => [A[i], B[i]]).flat().filter(Boolean);
+  return L.filter(a => a.collectionName && !/karaoke|tribute|in the style of|originally performed|made famous|performs\b|soundfont/i.test(a.collectionName + ' ' + a.artistName)).map(a => {
     const type = / - Single$/i.test(a.collectionName) ? 'Single' : / - EP$/i.test(a.collectionName) ? 'EP' : 'Album', art = t => (a.artworkUrl100 || '').replace(/\/100x100[^/]*$/, `/${t}x${t}bb.jpg`);
     return { id: '', groupe: '', artist: a.artistName || '', title: a.collectionName.replace(/ - (Single|EP)$/i, '').replace(/\s*[([][^)\]]*(deluxe|remaster|edition|édition|version|anniversary|expanded|bonus)[^)\]]*[)\]]/gi, '').trim(), year: (a.releaseDate || '').slice(0, 4), type, sorte: { Single: 'single', EP: 'EP' }[type] || 'album', genre: genreDe([{ name: a.primaryGenreName || '', count: 1 }]), vignettes: a.artworkUrl100 ? [art(200)] : [], grande: a.artworkUrl100 ? art(600) : '' };
   });
