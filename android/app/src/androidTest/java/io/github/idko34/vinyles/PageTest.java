@@ -1,0 +1,105 @@
+package io.github.idko34.vinyles;
+
+import static org.junit.Assert.*;
+
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+/** Parcours réel dans l'appli : ajout, appartenance, souhait, relance, bouton retour, catalogue. */
+@RunWith(AndroidJUnit4.class)
+public class PageTest {
+    private final Instrumentation ins = InstrumentationRegistry.getInstrumentation();
+    private MainActivity a;
+
+    private void ouvre() {
+        a = (MainActivity) ins.startActivitySync(new Intent(ins.getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+    }
+    private String js(String code) throws Exception {
+        String[] r = new String[1];
+        CountDownLatch fini = new CountDownLatch(1);
+        ins.runOnMainSync(() -> a.web.evaluateJavascript(code, v -> { r[0] = v; fini.countDown(); }));
+        assertTrue("sans réponse : " + code, fini.await(30, TimeUnit.SECONDS));
+        return r[0];
+    }
+    private void attend(String condition, int secondes) throws Exception {
+        for (int i = 0; i < secondes * 4; i++) { if ("true".equals(js("!!(" + condition + ")"))) return; Thread.sleep(250); }
+        photo("echec");
+        fail("jamais vrai : " + condition + " ; texte : " + js("document.body.innerText.slice(0,900)"));
+    }
+    private void photo(String nom) throws Exception {
+        Thread.sleep(700);
+        File d = new File(ins.getTargetContext().getExternalFilesDir(null), "captures");
+        d.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(d, nom + ".png"))) { ins.getUiAutomation().takeScreenshot().compress(Bitmap.CompressFormat.PNG, 90, o); }
+    }
+    private static String clic(String id) { return "document.getElementById('" + id + "').click()"; }
+    private static String mets(String id, String v) { return "(e=>{e.value='" + v + "';for(const t of['input','change'])e.dispatchEvent(new Event(t,{bubbles:true}))})(document.getElementById('" + id + "'))"; }
+
+    @Test public void parcours() throws Exception {
+        Context c = ins.getTargetContext();
+        c.deleteDatabase("vinyles.db");
+        ouvre();
+        attend("document.getElementById('ht')?.textContent==='Pose ton premier disque'", 60);
+        attend("[...document.fonts].some(f=>f.family==='Gabarito'&&f.status==='loaded')", 10);
+        photo("1-vide");
+        js(clic("add"));
+        js(mets("f-artist", "Air")); js(mets("f-title", "Moon Safari")); js(mets("f-owner", "À ma copine"));
+        photo("2-fiche");
+        js(clic("save"));
+        attend("document.getElementById('cnt').textContent==='1 disque'", 10);
+        // Nouvelle étiquette, sur un souhait.
+        js(clic("add"));
+        js(mets("f-title", "Zombie")); js(mets("f-list", "envies")); js(mets("f-owner", "+")); js(mets("f-other", "Mes parents"));
+        js(clic("save"));
+        attend("!document.getElementById('dform').open", 10);
+        photo("3-collection");
+
+        ins.runOnMainSync(() -> a.finish());
+        ouvre();
+        attend("document.getElementById('cnt')?.textContent==='1 disque'", 30);
+        assertEquals("[\"À ma copine\"]", js("[...document.querySelectorAll('.card span:not(.cov)')].map(x=>x.textContent).filter(x=>x.startsWith('À'))"));
+        js("location.hash='#envies'");
+        attend("document.querySelector('.card strong')?.textContent==='Zombie'", 10);
+        // Retour : la fiche se ferme, puis on revient à la collection.
+        js("document.querySelector('.card').click()");
+        attend("document.getElementById('ddet').open", 5);
+        ins.runOnMainSync(() -> a.onBackPressed());
+        attend("!document.getElementById('ddet').open", 5);
+        ins.runOnMainSync(() -> a.onBackPressed());
+        attend("location.hash==='#collection'", 5);
+        js("location.hash='#chiffres'");
+        attend("!document.getElementById('vsav').hidden", 5);
+        photo("4-chiffres");
+    }
+
+    @Test public void catalogueEtPochette() throws Exception {
+        ouvre();
+        attend("document.getElementById('add')&&!document.getElementById('add').hidden", 60);
+        js(clic("add"));
+        js(mets("f-artist", "Daft Punk")); js(mets("f-title", "Discovery"));
+        js(clic("look"));
+        attend("document.querySelectorAll('#found button').length", 60);
+        photo("5-resultats");
+        js("document.querySelector('#found button').click()");
+        attend("document.getElementById('ph').textContent.startsWith('Fiche remplie')", 90);
+        assertEquals("\"2001\"", js("document.getElementById('f-year').value"));
+        attend("document.querySelector('#pv img')?.naturalWidth>0", 5);
+        photo("6-remplie");
+        js(clic("save"));
+        attend("[...document.querySelectorAll('.card img')].some(i=>i.src.includes('/_blob/')&&i.naturalWidth>0)", 15);
+        photo("7-pochette");
+    }
+}

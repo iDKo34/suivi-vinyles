@@ -1,0 +1,8 @@
+@font-face{font-family:Figtree;src:url(fonts/figtree-ext.woff2) format("woff2");font-weight:300 900;unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF}
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;unicode-range:U+0-FF,U+131,U+152-153,U+2000-22FF}
+@font-face{font-family:Gabarito;src:url(fonts/gabarito-ext.woff2) format("woff2");font-weight:400 900;unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF}
+@font-face{font-family:Gabarito;src:url(fonts/gabarito.woff2) format("woff2");font-weight:400 900;unicode-range:U+0-FF,U+131,U+152-153,U+2000-22FF}
+.oeil{position:relative;background:#171314;border-radius:12px;overflow:hidden;aspect-ratio:1;margin-bottom:14px}
+.oeil video{width:100%;height:100%;object-fit:cover;display:block}
+.oeil i{position:absolute;inset:34% 10%;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 100vmax #17131480}
+.oeil.photo i{inset:5%;border-radius:4px}
