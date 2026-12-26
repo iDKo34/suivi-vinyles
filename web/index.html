@@ -70,7 +70,7 @@ nav a[aria-current]{background:var(--black);color:#fff}
 .found .cov{width:56px}.found small{display:block;color:var(--soft);font-size:14px}.found .own{color:var(--hot);font-weight:600}
 /* fenêtres */
 dialog{width:min(760px,100vw - 24px);max-height:calc(100dvh - 24px);border:0;border-radius:18px;padding:0;background:var(--bg);color:var(--ink);overflow:auto}
-dialog::backdrop{background:#171314b3}
+dialog::backdrop{background:#171314b3}body:has(dialog[open]){overflow:hidden}
 .box{padding:clamp(18px,4vw,32px)}
 .dh{display:flex;justify-content:space-between;gap:16px;align-items:start;margin-bottom:18px}.dh h2{font-size:32px}
 .x{padding:0;width:44px;flex:none;font-size:22px;border-color:var(--line)}
@@ -89,6 +89,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:18p
 #toast{display:none}#toast.on{display:flex}#toast button{min-height:44px;padding:4px 14px}
 @media(max-width:760px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.tools input{grid-column:1/-1}.two{grid-template-columns:minmax(0,1fr)}.keys{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){
+dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0}
 .top{position:relative;z-index:2;padding-block:10px 6px}.top h1{font-size:22px}nav{order:3;width:100%;margin-inline:-6px}nav a{padding-inline:11px}
 .hero{grid-template-columns:minmax(0,1fr);gap:0}.deck{order:-1;min-height:244px;margin-top:10px}.disc{width:236px;left:38%;top:4px}.deck .cov{width:180px}.hero .txt{padding-block:18px 24px}
 .wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
@@ -271,10 +272,11 @@ const setPhoto=(b,auto=false)=>{photo=b;photoAuto=auto;noPhoto=false;if(photoUrl
 const has=x=>all.find(r=>norm(r.title)===norm(x.title)&&norm(r.artist)===norm(x.artist));
 /* `tell` affiche l'avancement : sous le champ de recherche, ou à côté des boutons pour un scan. */
 async function find(f,none,tell){const n=++seek;tell('Recherche en cours…',true);
-  try{const L=await f();if(n!==seek)return;$('found').hidden=!L.length;if(!L.length){tell(none);return}tell(L.nom?`Lu : ${L.nom}. Touche le bon disque.`:'Touche le bon disque pour remplir la fiche.');
+  try{let L;for(let i=0;;i++)try{L=await f();break}catch(e){if(n!==seek)return;if(i===2||!navigator.onLine)throw e;tell('Les catalogues sont débordés, je réessaie…',true);await wait(2500);if(n!==seek)return}
+    if(n!==seek)return;$('found').hidden=!L.length;if(!L.length){tell(none);return}tell(L.nom?`Lu : ${L.nom}. Touche le bon disque.`:'Touche le bon disque pour remplir la fiche.');
     $('found').replaceChildren(...L.map(x=>{const d=has(x);return el('button',{type:'button',on:()=>choose(x)},cover({title:x.title,artist:x.artist,src:x.vignettes}),el('span',{},el('strong',{textContent:x.title}),el('small',{textContent:x.artist}),el('small',{textContent:[x.year,x.label,x.pays,x.sorte??(x.vinyle?x.format:'pas un vinyle')].filter(Boolean).join(', ')}),d&&el('small',{className:'own',textContent:d.list==='envies'?'Déjà dans tes envies':'Déjà dans ta collection'})))}));
     $('found').scrollTop=0}
-  catch{if(n===seek){$('found').hidden=true;tell('Le catalogue ne répond pas. Réessaie dans un instant, ou remplis à la main.')}}
+  catch{if(n===seek){$('found').hidden=true;tell(navigator.onLine?'Les catalogues de disques sont débordés, ça ne vient pas de ta connexion. Réessaie dans une minute.':'Pas de connexion internet. Tu peux remplir la fiche à la main.')}}
   finally{if(n===seek)$('scan').disabled=false}}
 async function choose(x){const n=++seek;$('found').hidden=true;$('lk').textContent='';$('look').blur();for(const k of['artist','title','year','label'])$('f-'+k).value=s(x[k])||(k==='label'||k==='year'?'':$('f-'+k).value);if(x.format)$('f-format').value=x.format;
   const auto=photo?photoAuto:!by(editId)?.cover||by(editId).coverAuto;if(photo&&photoAuto){photo=null;URL.revokeObjectURL(photoUrl);photoUrl=''}

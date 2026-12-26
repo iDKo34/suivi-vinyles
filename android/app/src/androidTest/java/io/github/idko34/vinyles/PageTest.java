@@ -130,4 +130,19 @@ public class PageTest {
         attend("[...document.querySelectorAll('.card')].some(c=>c.textContent.includes('Death race')&&c.querySelector('img')?.naturalWidth>0)", 120);
         photo("8-toute-seule");
     }
+
+    /** Titre seul, le cas qui échouait souvent. Cinq recherches de suite doivent répondre, même si un catalogue est débordé. */
+    @Test public void rechercheQuiRepond() throws Exception {
+        ouvre();
+        attend("document.getElementById('add')&&!document.getElementById('add').hidden", 60);
+        js("window.res=null;claude.use('catalogue').then(async c=>{const o=[];for(const q of['toxicity','Toxicity','juice world death race','nevermind nirvana','toxicity system of a down']){const t=Date.now(),L=await c.chercher(q).catch(e=>String(e.message));o.push([q,Date.now()-t,L.slice?.(0,3).map?.(f=>f.title+' / '+f.artist+(f.groupe?'':' (secours)'))||L])}res=o})");
+        attend("window.res", 170);
+        String r = js("JSON.stringify(res)");
+        android.util.Log.i("chromium", "CONSOLE recherches " + r);
+        assertEquals(r, "true", js("res.every(x=>Array.isArray(x[2])&&x[2].length>0)&&res[0][2].some(x=>/system of a down/i.test(x))"));
+        js("window.res=null;claude.use('catalogue').then(async c=>{res=[1]})");
+        js("window.itu=null;VinylesNatif.va('itu','https://itunes.apple.com/search?term=toxicity&entity=album&country=FR&limit=3');const ancien=window.natifRepond;window.natifRepond=(n,v)=>n==='itu'?itu=v?'oui':'non':ancien(n,v)");
+        attend("window.itu", 40);
+        assertEquals("le catalogue de secours répond", "\"oui\"", js("itu"));
+    }
 }

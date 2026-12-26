@@ -47,7 +47,7 @@ async function appel(url) {
 }
 const mb = async (chemin, p) => {
   const url = 'https://musicbrainz.org/ws/2/' + chemin + '?' + new URLSearchParams({ ...p, fmt: 'json' });
-  const r = await appel(url) || await appel(url); // le serveur est souvent débordé quelques secondes
+  const r = await appel(url); // le natif insiste déjà quand le serveur est débordé
   if (!r) refus('reseau');
   return JSON.parse(new TextDecoder().decode(await enBlob(r, '').arrayBuffer()));
 };
@@ -151,8 +151,8 @@ const catalogue = {
     const M = utiles(texte).slice(0, 8); if (!M.length) return [];
     const principal = (async () => { const L = classe(await albums(M, ' AND '), M); return L.length || M.length < 2 ? L : classe(await albums(M, ' OR '), M); })();
     const secours = () => itunes(texte).then(sansDouble);
-    // Au bout de six secondes, on prend le premier des deux catalogues qui trouve quelque chose.
-    const vite = await Promise.race([principal.catch(() => null), new Promise(ok => setTimeout(ok, 6000, undefined))]);
+    // MusicBrainz est souvent débordé : au bout de deux secondes et demie, on prend le premier des deux catalogues qui trouve quelque chose.
+    const vite = await Promise.race([principal.catch(() => null), new Promise(ok => setTimeout(ok, 2500, undefined))]);
     if (vite?.length) return vite;
     const L = await Promise.any([principal, secours()].map(p => p.then(L => L.length ? L : Promise.reject('vide')))).catch(() => null);
     if (L) return L;

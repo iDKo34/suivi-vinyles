@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
     private static final int FILE = 1, CAMERA = 2, BACKUP = 3, RESTORE = 4;
     private static final Map<String, String> TYPES = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "woff2", "font/woff2");
 
-    private final ExecutorService fond = Executors.newFixedThreadPool(3);
+    private final ExecutorService fond = Executors.newFixedThreadPool(8);
     private Disques disques;
     private Maj maj;
     WebView web; // lu par le test
@@ -207,8 +207,8 @@ public class MainActivity extends Activity {
                 try {
                     int code = c.getResponseCode();
                     if (code == 200) try (InputStream i = c.getInputStream()) { return Disques.lit(i, 8 << 20); }
-                    // MusicBrainz répond souvent 503 quand il est chargé : la même demande passe un peu plus tard.
-                    if (code == 503 && reprises < 4) { saut--; Thread.sleep(1200L * ++reprises); continue; }
+                    // MusicBrainz refuse la plupart des demandes quand il est chargé, avec « retry-after: 1 » : on insiste, une fois par seconde.
+                    if (code == 503 && reprises < 12) { saut--; reprises++; Thread.sleep(1100); continue; }
                     String suite = c.getHeaderField("Location");
                     if (code < 300 || code > 399 || suite == null) return null;
                     u = new URL(new URL(u, suite).toString().replaceFirst("^http:", "https:"));
