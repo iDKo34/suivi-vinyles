@@ -90,9 +90,10 @@ public class PageTest {
         ouvre();
         attend("document.getElementById('add')&&!document.getElementById('add').hidden", 60);
         js(clic("add"));
-        js(mets("f-artist", "Daft Punk")); js(mets("f-title", "Discovery"));
-        js(clic("look"));
-        attend("document.querySelectorAll('#found button').length", 60);
+        js("(e=>{e.value='daft punk discovry';e.dispatchEvent(new Event('input'))})(document.getElementById('look'))");
+        attend("document.querySelectorAll('#found button').length", 90);
+        assertEquals("\"Discovery\"", js("document.querySelector('#found strong').textContent"));
+        attend("document.querySelector('#found img')?.naturalWidth>0", 30);
         photo("5-resultats");
         js("document.querySelector('#found button').click()");
         attend("document.getElementById('ph').textContent.startsWith('Fiche remplie')", 90);
@@ -102,5 +103,31 @@ public class PageTest {
         js(clic("save"));
         attend("[...document.querySelectorAll('.card img')].some(i=>i.src.includes('/_blob/')&&i.naturalWidth>0)", 15);
         photo("7-pochette");
+    }
+
+    /** Un vrai code-barres de vinyle absent de MusicBrainz : l'autre base donne son nom, puis on retrouve l'album et sa pochette. */
+    @Test public void codeAbsentDuCatalogue() throws Exception {
+        ouvre();
+        attend("document.getElementById('add')&&!document.getElementById('add').hidden", 60);
+        js("window.res=null;claude.use('catalogue').then(async c=>{const r=await c.code('602577587924');res={nom:r.nom,f:r.trouves[0]};const d=await c.details(r.trouves[0]);res.d={...d,photo:d.photo&&d.photo.size};res.fin=1}).catch(e=>res={fin:1,ko:String(e.message||e)})");
+        attend("window.res&&res.fin", 150);
+        String r = js("JSON.stringify(res)");
+        android.util.Log.i("chromium", "CONSOLE code " + r);
+        assertTrue(r, r.contains("Death Race") && r.toLowerCase().contains("juice"));
+        assertEquals(r, "true", js("res.d.photo>5000"));
+        js("window.res=null;claude.use('catalogue').then(async c=>{res=[(await c.pochette('Juice WRLD','Death Race for Love'))?.size>5000,(await c.pochette('Zzqx Inconnu','Disque qui n existe pas'))===null]}).catch(e=>res=String(e.message||e))");
+        attend("window.res", 150);
+        assertEquals("[true,true]", js("res"));
+    }
+
+    /** Un disque saisi à la main reçoit sa pochette tout seul. */
+    @Test public void pochetteToutSeule() throws Exception {
+        ouvre();
+        attend("document.getElementById('add')&&!document.getElementById('add').hidden", 60);
+        js(clic("add"));
+        js(mets("f-artist", "Juice Wrld")); js(mets("f-title", "Death race for love"));
+        js(clic("save"));
+        attend("[...document.querySelectorAll('.card')].some(c=>c.textContent.includes('Death race')&&c.querySelector('img')?.naturalWidth>0)", 120);
+        photo("8-toute-seule");
     }
 }

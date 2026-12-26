@@ -192,7 +192,7 @@ public class MainActivity extends Activity {
     /** Seuls le catalogue, les pochettes et les mises à jour sont joignables, toujours en https. */
     private static boolean permis(URL u) {
         String h = u.getHost();
-        return "https".equals(u.getProtocol()) && (h.equals("idko34.github.io") || h.equals("musicbrainz.org") || h.equals("coverartarchive.org") || h.equals("archive.org") || h.endsWith(".archive.org"));
+        return "https".equals(u.getProtocol()) && (h.equals("idko34.github.io") || h.equals("musicbrainz.org") || h.equals("api.upcitemdb.com") || h.equals("itunes.apple.com") || h.endsWith(".mzstatic.com") || h.equals("coverartarchive.org") || h.equals("archive.org") || h.endsWith(".archive.org"));
     }
     private static byte[] octets(String adresse) {
         try {

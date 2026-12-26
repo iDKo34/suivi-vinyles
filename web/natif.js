@@ -46,14 +46,14 @@ async function appel(url) {
   return demande(n => N.va(n, url));
 }
 const mb = async (chemin, p) => {
-  const r = await appel('https://musicbrainz.org/ws/2/' + chemin + '?' + new URLSearchParams({ ...p, fmt: 'json' }));
+  const url = 'https://musicbrainz.org/ws/2/' + chemin + '?' + new URLSearchParams({ ...p, fmt: 'json' });
+  const r = await appel(url) || await appel(url); // le serveur est souvent débordé quelques secondes
   if (!r) refus('reseau');
   return JSON.parse(new TextDecoder().decode(await enBlob(r, '').arrayBuffer()));
 };
-const echappe = s => s.replace(/[\\"]/g, '\\$&');
 const vinyle = r => (r.media || []).some(m => /vinyl/i.test(m.format || ''));
-const formatDe = r => {
-  const m = (r.media || []).filter(x => /vinyl/i.test(x.format || '')), t = r['release-group']?.['primary-type'], f = m[0]?.format || '';
+const formatDe = (r, t = r['release-group']?.['primary-type']) => {
+  const m = (r.media || []).filter(x => /vinyl/i.test(x.format || '')), f = m[0]?.format || '';
   if (m.length > 3) return 'Coffret';
   if (/7"/.test(f)) return '45 tours';
   if (/10"/.test(f)) return '10"';
@@ -61,25 +61,138 @@ const formatDe = r => {
   if (t === 'Single') return 'Maxi 12"';
   return m.length === 2 ? 'Double LP' : 'LP';
 };
+const credit = r => (r['artist-credit'] || []).map(a => (a.name || a.artist?.name || '') + (a.joinphrase || '')).join('');
+const pochetteDe = (sorte, id, taille) => `https://coverartarchive.org/${sorte}/${id}/front-${taille}`;
+/** Un pressage précis, trouvé par son code-barres. */
 const fiche = r => ({
-  id: r.id, artist: (r['artist-credit'] || []).map(a => (a.name || a.artist?.name || '') + (a.joinphrase || '')).join(''), title: r.title || '',
+  id: r.id, groupe: r['release-group']?.id || '', artist: credit(r), title: r.title || '',
   year: (r.date || '').slice(0, 4), label: r['label-info']?.find(l => l.label?.name)?.label.name || '', format: formatDe(r), vinyle: vinyle(r), pays: r.country || '',
-  vignette: `https://coverartarchive.org/release/${r.id}/front-250`,
+  vignettes: [pochetteDe('release', r.id, 250), ...(r['release-group']?.id ? [pochetteDe('release-group', r['release-group'].id, 250)] : [])],
 });
 /** Les pressages vinyles d'abord, sans répéter deux fiches identiques. */
 const range = L => { const vus = new Set(); return L.map(fiche).sort((a, b) => b.vinyle - a.vinyle).filter(f => { const k = [f.artist, f.title, f.year, f.label, f.vinyle].join('|').toLowerCase(); return !vus.has(k) && vus.add(k); }).slice(0, 15); };
+/* Recherche libre : chaque mot peut être dans l'artiste ou le titre, avec une ou deux lettres fausses. */
+const simple = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/ß/g, 'ss');
+const mots = s => simple(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const VIDES = new Set(['the', 'a', 'an', 'of', 'and', 'le', 'la', 'les', 'l', 'd', 'de', 'du', 'des', 'et', 'un', 'une', 'vinyle', 'vinyl', 'lp']);
+const utiles = s => { const m = mots(s), u = m.filter(x => !VIDES.has(x)); return u.length ? u : m; };
+const fautes = m => m.length < 3 ? 0 : m.length < 7 ? 1 : 2;
+/** Nombre de lettres à changer pour passer de `a` à `b`, abandonné au-delà de `max`. */
+function ecart(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let avant2 = [], avant = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    const l = [i];
+    for (let j = 1; j <= b.length; j++) {
+      l[j] = Math.min(avant[j] + 1, l[j - 1] + 1, avant[j - 1] + (a[i - 1] !== b[j - 1]));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) l[j] = Math.min(l[j], avant2[j - 2] + 1);
+    }
+    if (Math.min(...l) > max) return max + 1;
+    avant2 = avant; avant = l;
+  }
+  return avant[b.length];
+}
+/** 1 si le mot y est, un peu moins s'il est incomplet ou mal écrit, 0 sinon. */
+const presence = (m, L) => { let n = 0; for (const x of L) n = Math.max(n, x === m ? 1 : m.length > 1 && x.startsWith(m) ? .85 : ecart(m, x, fautes(m)) <= fautes(m) ? .7 : 0); return n; };
+const requete = (M, lien) => M.map(m => { const f = fautes(m); return '(' + ['releasegroup', 'artist'].flatMap(c => [`${c}:"${m}"^3`, ...(m.length > 2 ? [`${c}:${m}*^2`] : []), ...(f ? [`${c}:${m}~${f}`] : [])]).join(' OR ') + ')'; }).join(lien);
+const SORTES = { Compilation: 'compilation', Live: 'concert', Remix: 'remix', Soundtrack: 'bande originale', Demo: 'démos' };
+/** Les albums connus et bien orthographiés d'abord ; concerts, démos et remix ensuite. */
+function classe(L, M, combien = 20) {
+  const vus = new Set();
+  return L.map(g => {
+    const T = mots(g.title), A = mots(credit(g)), tout = [...T, ...A], P = M.map(m => presence(m, tout)), sorte = g['secondary-types'] || [], type = g['primary-type'];
+    const enTrop = T.filter(t => !VIDES.has(t) && !presence(t, M)).length;
+    // Un album cherché par son seul artiste ne doit pas perdre de points pour son titre.
+    const titre = M.some(m => presence(m, T) > .6);
+    const note = 2 * P.reduce((a, b) => a + b, 0) / M.length + Math.log2(1 + (g.count || 1)) * .13 - (titre ? Math.min(.5, enTrop * .12) : 0)
+      + (type === 'Album' ? .2 : type === 'EP' ? 0 : -.15) - (sorte.some(x => x !== 'Soundtrack') ? .4 : 0);
+    return { g, note, part: P.filter(Boolean).length / M.length };
+  }).filter(x => x.part >= .6).sort((a, b) => b.note - a.note).map(({ g }) => ({
+    id: '', groupe: g.id, artist: credit(g), title: g.title || '', year: (g['first-release-date'] || '').slice(0, 4), type: g['primary-type'] || '',
+    sorte: (g['secondary-types'] || []).map(x => SORTES[x]).filter(Boolean)[0] || ({ Single: 'single', EP: 'EP' })[g['primary-type']] || 'album', vignettes: [pochetteDe('release-group', g.id, 250)],
+  })).filter(f => { const k = [simple(f.artist), simple(f.title), f.year, f.type].join('|'); return !vus.has(k) && vus.add(k); }).slice(0, combien);
+}
+/** Deuxième catalogue (iTunes), quand MusicBrainz ne répond pas ou n'a pas l'image. */
+const itunes = async texte => {
+  const r = await appel('https://itunes.apple.com/search?' + new URLSearchParams({ term: texte, entity: 'album', country: 'FR', limit: 25 }));
+  if (!r) refus('reseau');
+  const L = JSON.parse(new TextDecoder().decode(await enBlob(r, '').arrayBuffer())).results || [];
+  return L.filter(a => a.collectionName).map(a => {
+    const type = / - Single$/i.test(a.collectionName) ? 'Single' : / - EP$/i.test(a.collectionName) ? 'EP' : 'Album', art = t => (a.artworkUrl100 || '').replace(/\/100x100[^/]*$/, `/${t}x${t}bb.jpg`);
+    return { id: '', groupe: '', artist: a.artistName || '', title: a.collectionName.replace(/ - (Single|EP)$/i, '').replace(/\s*[([][^)\]]*(deluxe|remaster|edition|édition|version|anniversary|expanded|bonus)[^)\]]*[)\]]/gi, '').trim(), year: (a.releaseDate || '').slice(0, 4), type, sorte: { Single: 'single', EP: 'EP' }[type] || 'album', genre: genreDe([{ name: a.primaryGenreName || '', count: 1 }]), vignettes: a.artworkUrl100 ? [art(200)] : [], grande: a.artworkUrl100 ? art(600) : '' };
+  });
+};
+const cle = f => simple(f.artist) + '|' + utiles(f.title).join(' ');
+const sansDouble = L => { const vus = new Set(); return L.filter(f => !vus.has(cle(f)) && vus.add(cle(f))); };
+/** Le disque a-t-il bien ce titre et cet artiste, à une faute de frappe près ? */
+const meme = (f, artiste, titre) => { const T = utiles(titre).join(' '), max = T.length > 8 ? 2 : T.length > 4 ? 1 : 0; return ecart(T, utiles(f.title).join(' '), max) <= max && utiles(artiste).every(m => presence(m, mots(f.artist))); };
+const albums = async (M, lien) => (await mb('release-group/', { query: requete(M, lien), limit: 100 }))['release-groups'] || [];
+/** Pour un album, le pressage vinyle le plus ancien, ou à défaut la première sortie. */
+const premier = L => [...L].sort((a, b) => vinyle(b) - vinyle(a) || (b.status === 'Official') - (a.status === 'Official') || (a.date || '9999').localeCompare(b.date || '9999'))[0];
 const GENRES = [[/hip.?hop|rap\b|trap/, 'Hip-hop'], [/bande|soundtrack|score/, 'Bande originale'], [/chanson/, 'Chanson française'], [/metal/, 'Metal'], [/punk|hardcore/, 'Punk'], [/reggae|dub\b|ska\b|dancehall/, 'Reggae'], [/disco/, 'Disco'], [/funk/, 'Funk'], [/soul|r&b|motown/, 'Soul'], [/jazz|bop|swing/, 'Jazz'], [/blues/, 'Blues'], [/electro|house|techno|ambient|trip.?hop|downtempo|synth/, 'Électro'], [/classical|baroque|opera/, 'Classique'], [/afro|latin|bossa|samba|world/, 'Musiques du monde'], [/folk|country/, 'Folk'], [/rock|grunge|new wave|shoegaze/, 'Rock'], [/pop/, 'Pop']];
 const genreDe = L => { for (const g of [...(L || [])].sort((a, b) => b.count - a.count)) { const t = GENRES.find(([r]) => r.test(g.name.toLowerCase())); if (t) return t[1]; } return ''; };
+/** Nom d'un article d'après son code-barres, dans une base du commerce : elle connaît des vinyles absents de MusicBrainz. */
+async function article(code) {
+  const r = await appel('https://api.upcitemdb.com/prod/trial/lookup?upc=' + code);
+  let t = ''; try { t = JSON.parse(new TextDecoder().decode(await enBlob(r, '').arrayBuffer())).items[0].title; } catch { return null; }
+  return t ? nomArticle(t) : null;
+}
+/** « Juice Wrld - Death Race For Love (Vinyl) » → artiste, titre et format. */
+function nomArticle(t) {
+  const format = /\b7("|''| ?inch)/i.test(t) ? '45 tours' : /\b10("|''| ?inch)/i.test(t) ? '10"' : /\b2 ?x? ?-?lp\b|double (lp|vinyl)/i.test(t) ? 'Double LP' : /box ?set|\b[3-9] ?x? ?-?lp\b/i.test(t) ? 'Coffret' : '';
+  const net = t.replace(/[([][^)\]]*(vinyl|lp|cd|explicit|edition|import|record|gram|inch|colou?red)[^)\]]*[)\]]/gi, ' ').replace(/\b(\d ?x? ?-?)?(lps?|vinyls?|vinyl records?|records?)\b(?=\W*$)/gi, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–:,|/]+|[\s\-–:,|/]+$/g, '');
+  const m = net.match(/^(.+?)\s*(?: [-–|] |: )\s*(.+)$/);
+  return { artist: m ? m[1].trim() : '', title: (m ? m[2] : net).trim(), format };
+}
+const image = async (...urls) => { for (const u of urls) { const p = await appel(u); if (p) return enBlob(p, 'image/jpeg'); } return null; };
+const pochetteSecours = async (artiste, titre) => { const L = await itunes(artiste + ' ' + titre).catch(() => []), f = L.find(f => f.grande && meme(f, artiste, titre)); return f ? image(f.grande) : null; };
 const catalogue = {
-  chercher: async (artiste, titre) => { const q = [artiste && `artist:"${echappe(artiste)}"`, titre && `release:"${echappe(titre)}"`].filter(Boolean).join(' AND '); return range((await mb('release', { query: q, limit: 100 })).releases || []); },
-  code: async c => { const L = c.length === 13 && c[0] === '0' ? [c, c.slice(1)] : c.length === 12 ? [c, '0' + c] : [c]; return range((await mb('release', { query: L.map(x => 'barcode:' + x).join(' OR '), limit: 25 })).releases || []); },
-  /** Genre, année de première sortie et pochette ; tout ce qui manque reste vide. */
-  details: async id => {
-    const [d, p] = await Promise.all([mb('release/' + id, { inc: 'release-groups+genres' }).catch(() => null), appel(`https://coverartarchive.org/release/${id}/front-500`)]);
-    const g = d?.['release-group'] || {};
-    const p2 = p || (g.id ? await appel(`https://coverartarchive.org/release-group/${g.id}/front-500`) : null);
-    return { genre: genreDe([...(g.genres || []), ...(d?.genres || [])]), year: (g['first-release-date'] || '').slice(0, 4), photo: p2 ? enBlob(p2, 'image/jpeg') : null };
+  chercher: async texte => {
+    const M = utiles(texte).slice(0, 8); if (!M.length) return [];
+    const principal = (async () => { const L = classe(await albums(M, ' AND '), M); return L.length || M.length < 2 ? L : classe(await albums(M, ' OR '), M); })();
+    const secours = () => itunes(texte).then(sansDouble);
+    // Au bout de six secondes, on prend le premier des deux catalogues qui trouve quelque chose.
+    const vite = await Promise.race([principal.catch(() => null), new Promise(ok => setTimeout(ok, 6000, undefined))]);
+    if (vite?.length) return vite;
+    const L = await Promise.any([principal, secours()].map(p => p.then(L => L.length ? L : Promise.reject('vide')))).catch(() => null);
+    if (L) return L;
+    return vite || principal; // aucun résultat, ou la panne d'origine
   },
+  /** Rend { trouves, nom } ; `nom` : ce que l'autre base sait d'un code que le catalogue ne connaît pas. */
+  code: async c => {
+    const court = c.replace(/^0+/, ''), formes = [...new Set([c, court, court.padStart(12, '0'), court.padStart(13, '0'), court.padStart(14, '0')])];
+    let panne = null, L = [];
+    try { L = range((await mb('release/', { query: formes.map(x => 'barcode:' + x).join(' OR '), limit: 25 })).releases || []); } catch (e) { panne = e; }
+    if (L.length) return { trouves: L };
+    const o = await article(court.padStart(12, '0'));
+    if (!o) { if (panne) throw panne; return { trouves: [] }; }
+    const M = utiles(o.artist + ' ' + o.title);
+    L = await catalogue.chercher(o.artist + ' ' + o.title).catch(() => []);
+    // Le format écrit dans le nom de l'article est celui du disque scanné.
+    L = L.filter(f => M.every(m => presence(m, mots(f.artist + ' ' + f.title)))).map(f => ({ ...f, ...(o.format ? { format: o.format } : {}) }));
+    return { trouves: L.length ? L : [{ id: '', groupe: '', artist: o.artist, title: o.title, year: '', sorte: '', vignettes: [], format: o.format || 'LP' }], nom: [o.artist, o.title].filter(Boolean).join(', ') };
+  },
+  /** Genre, année de première sortie, label, format et pochette ; tout ce qui manque reste vide. */
+  details: async f => {
+    const [g, L, photo] = await Promise.all([
+      f.groupe ? mb('release-group/' + f.groupe, { inc: 'genres' }).catch(() => null) : null,
+      f.id || !f.groupe ? null : mb('release', { 'release-group': f.groupe, inc: 'labels+media', limit: 100 }).then(r => r.releases || []).catch(() => null),
+      image(...(f.grande ? [f.grande] : []), ...(f.id ? [pochetteDe('release', f.id, 500)] : []), ...(f.groupe ? [pochetteDe('release-group', f.groupe, 500)] : [])).then(i => i || pochetteSecours(f.artist, f.title)),
+    ]);
+    const p = L?.length ? premier(L) : null;
+    return { genre: genreDe(g?.genres) || f.genre || '', year: (g?.['first-release-date'] || '').slice(0, 4), photo, ...(p ? { label: fiche(p).label, format: f.format || formatDe(vinyle(p) ? p : {}, f.type) } : {}) };
+  },
+  /** Pochette d'un disque déjà saisi. Seulement si l'artiste et le titre correspondent vraiment : mieux vaut aucune image qu'une fausse. */
+  pochette: async (artiste, titre) => {
+    if (!utiles(titre).length || !utiles(artiste).length) return null;
+    const M = [...new Set([...utiles(artiste), ...utiles(titre)])].slice(0, 10);
+    const L = await albums(M, ' AND ').then(L => classe(L, M, 50)).catch(() => null), i = await image(...(L || []).filter(f => meme(f, artiste, titre)).slice(0, 3).map(f => pochetteDe('release-group', f.groupe, 500)));
+    if (i) return i;
+    const S = await pochetteSecours(artiste, titre);
+    if (!S && !L) refus('reseau');
+    return S;
+  },
+  proche: (texte, L) => { const T = mots(texte); return mots(L).every(m => presence(m, T)); },
   camera,
 };
 
