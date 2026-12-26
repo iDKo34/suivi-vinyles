@@ -139,8 +139,7 @@ public class PageTest {
         attend("window.res", 170);
         String r = js("JSON.stringify(res)");
         android.util.Log.i("chromium", "CONSOLE recherches " + r);
-        assertEquals(r, "true", js("res.every(x=>Array.isArray(x[2])&&x[2].length>0)&&res[0][2].some(x=>/system of a down/i.test(x))"));
-        js("window.res=null;claude.use('catalogue').then(async c=>{res=[1]})");
+        assertEquals(r, "true", js("res.every(x=>Array.isArray(x[2])&&x[2].length>0)&&res[0][2].some(x=>/system of a down/i.test(x))&&/^nevermind/i.test(res[3][2][0])&&/^toxicity/i.test(res[4][2][0])"));
         js("window.itu=null;VinylesNatif.va('itu','https://itunes.apple.com/search?term=toxicity&entity=album&country=FR&limit=3');const ancien=window.natifRepond;window.natifRepond=(n,v)=>n==='itu'?itu=v?'oui':'non':ancien(n,v)");
         attend("window.itu", 40);
         assertEquals("le catalogue de secours répond", "\"oui\"", js("itu"));

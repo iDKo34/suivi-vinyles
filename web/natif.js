@@ -96,25 +96,26 @@ function ecart(a, b, max) {
 const presence = (m, L) => { let n = 0; for (const x of L) n = Math.max(n, x === m ? 1 : m.length > 1 && x.startsWith(m) ? .85 : ecart(m, x, fautes(m)) <= fautes(m) ? .7 : 0); return n; };
 const requete = (M, lien) => M.map(m => { const f = fautes(m); return '(' + ['releasegroup', 'artist'].flatMap(c => [`${c}:"${m}"^3`, ...(m.length > 2 ? [`${c}:${m}*^2`] : []), ...(f ? [`${c}:${m}~${f}`] : [])]).join(' OR ') + ')'; }).join(lien);
 const SORTES = { Compilation: 'compilation', Live: 'concert', Remix: 'remix', Soundtrack: 'bande originale', Demo: 'démos' };
+/** Note d'un album pour les mots cherchés. `part` : part des mots retrouvés. `sorties` : nombre d'éditions, donc à quel point il est connu. */
+function noter(M, titre, artiste, sorties, type, special) {
+  const T = mots(titre), tout = [...T, ...mots(artiste)], P = M.map(m => presence(m, tout));
+  const enTrop = T.filter(t => !VIDES.has(t) && !presence(t, M)).length;
+  // Un album cherché par son seul artiste ne doit pas perdre de points pour son titre.
+  const parTitre = M.some(m => presence(m, T) > .6);
+  return { part: P.filter(Boolean).length / M.length, note: 2 * P.reduce((a, b) => a + b, 0) / M.length + Math.log2(1 + sorties) * .13 - (parTitre ? Math.min(.5, enTrop * .12) : 0)
+    + (type === 'Album' ? .2 : type === 'EP' ? 0 : -.15) - (special ? .4 : 0) };
+}
 /** Les albums connus et bien orthographiés d'abord ; concerts, démos et remix ensuite. */
 function classe(L, M, combien = 20) {
   const vus = new Set();
-  return L.map(g => {
-    const T = mots(g.title), A = mots(credit(g)), tout = [...T, ...A], P = M.map(m => presence(m, tout)), sorte = g['secondary-types'] || [], type = g['primary-type'];
-    const enTrop = T.filter(t => !VIDES.has(t) && !presence(t, M)).length;
-    // Un album cherché par son seul artiste ne doit pas perdre de points pour son titre.
-    const titre = M.some(m => presence(m, T) > .6);
-    const note = 2 * P.reduce((a, b) => a + b, 0) / M.length + Math.log2(1 + (g.count || 1)) * .13 - (titre ? Math.min(.5, enTrop * .12) : 0)
-      + (type === 'Album' ? .2 : type === 'EP' ? 0 : -.15) - (sorte.some(x => x !== 'Soundtrack') ? .4 : 0);
-    return { g, note, part: P.filter(Boolean).length / M.length };
-  }).filter(x => x.part >= .6).sort((a, b) => b.note - a.note).map(({ g }) => ({
+  return L.map(g => ({ g, ...noter(M, g.title, credit(g), g.count || 1, g['primary-type'], (g['secondary-types'] || []).some(x => x !== 'Soundtrack')) })).filter(x => x.part >= .6).sort((a, b) => b.note - a.note).map(({ g }) => ({
     id: '', groupe: g.id, artist: credit(g), title: g.title || '', year: (g['first-release-date'] || '').slice(0, 4), type: g['primary-type'] || '',
     sorte: (g['secondary-types'] || []).map(x => SORTES[x]).filter(Boolean)[0] || ({ Single: 'single', EP: 'EP' })[g['primary-type']] || 'album', vignettes: [pochetteDe('release-group', g.id, 250)],
   })).filter(f => { const k = [simple(f.artist), simple(f.title), f.year, f.type].join('|'); return !vus.has(k) && vus.add(k); }).slice(0, combien);
 }
 /** Deuxième catalogue (iTunes), quand MusicBrainz ne répond pas ou n'a pas l'image. */
 const itunes = async texte => {
-  const r = await appel('https://itunes.apple.com/search?' + new URLSearchParams({ term: texte, entity: 'album', country: 'FR', limit: 25 }));
+  const r = await appel('https://itunes.apple.com/search?' + new URLSearchParams({ term: texte, entity: 'album', country: 'FR', limit: 100 }));
   if (!r) refus('reseau');
   const L = JSON.parse(new TextDecoder().decode(await enBlob(r, '').arrayBuffer())).results || [];
   return L.filter(a => a.collectionName).map(a => {
@@ -150,13 +151,15 @@ const catalogue = {
   chercher: async texte => {
     const M = utiles(texte).slice(0, 8); if (!M.length) return [];
     const principal = (async () => { const L = classe(await albums(M, ' AND '), M); return L.length || M.length < 2 ? L : classe(await albums(M, ' OR '), M); })();
-    const secours = () => itunes(texte).then(sansDouble);
-    // MusicBrainz est souvent débordé : au bout de deux secondes et demie, on prend le premier des deux catalogues qui trouve quelque chose.
+    const secours = () => itunes(texte).then(L => L.map(f => ({ f, ...noter(M, f.title, f.artist, 1, f.type, false) })).filter(x => x.part >= .6).sort((a, b) => b.note - a.note));
+    // MusicBrainz est souvent débordé : au bout de deux secondes et demie, le deuxième catalogue prend le relais, s'il a bien tous les mots cherchés.
     const vite = await Promise.race([principal.catch(() => null), new Promise(ok => setTimeout(ok, 2500, undefined))]);
     if (vite?.length) return vite;
-    const L = await Promise.any([principal, secours()].map(p => p.then(L => L.length ? L : Promise.reject('vide')))).catch(() => null);
+    const autre = secours(), net = X => sansDouble(X.map(x => x.f)).slice(0, 20), rejet = () => Promise.reject('rien');
+    const L = await Promise.any([principal.then(L => L.length ? L : rejet()), autre.then(X => X[0]?.part === 1 ? net(X) : rejet())]).catch(() => null);
     if (L) return L;
-    return vite || principal; // aucun résultat, ou la panne d'origine
+    const reste = net(await autre.catch(() => [])); // seulement une partie des mots
+    return reste.length ? reste : vite || principal;
   },
   /** Rend { trouves, nom } ; `nom` : ce que l'autre base sait d'un code que le catalogue ne connaît pas. */
   code: async c => {
