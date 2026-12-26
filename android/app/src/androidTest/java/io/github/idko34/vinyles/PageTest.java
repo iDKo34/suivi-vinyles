@@ -57,6 +57,7 @@ public class PageTest {
         photo("1-vide");
         js(clic("add"));
         js(mets("f-artist", "Air")); js(mets("f-title", "Moon Safari")); js(mets("f-owner", "À ma copine"));
+        assertNotEquals("la fiche doit avoir un fond", "\"rgba(0, 0, 0, 0)\"", js("getComputedStyle(document.getElementById('dform')).backgroundColor"));
         photo("2-fiche");
         js(clic("save"));
         attend("document.getElementById('cnt').textContent==='1 disque'", 10);

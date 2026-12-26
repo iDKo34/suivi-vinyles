@@ -1,6 +1,8 @@
 #!/bin/bash
 # Lancé par GitHub Actions sur un téléphone simulé.
 P=io.github.idko34.vinyles
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell pm grant $P android.permission.CAMERA
