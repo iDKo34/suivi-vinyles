@@ -123,6 +123,7 @@ const itunes = async texte => {
     return { id: '', groupe: '', artist: a.artistName || '', title: a.collectionName.replace(/ - (Single|EP)$/i, '').replace(/\s*[([][^)\]]*(deluxe|remaster|edition|édition|version|anniversary|expanded|bonus)[^)\]]*[)\]]/gi, '').trim(), year: (a.releaseDate || '').slice(0, 4), type, sorte: { Single: 'single', EP: 'EP' }[type] || 'album', genre: genreDe([{ name: a.primaryGenreName || '', count: 1 }]), vignettes: a.artworkUrl100 ? [art(200)] : [], grande: a.artworkUrl100 ? art(600) : '' };
   });
 };
+const itunesClasse = (texte, M) => itunes(texte).then(L => L.map((f, i) => ({ f, ...noter(M, f.title, f.artist, 60 / (i + 1), f.type, false) })).filter(x => x.part >= .6).sort((a, b) => b.note - a.note));
 const cle = f => simple(f.artist) + '|' + utiles(f.title).join(' ');
 const sansDouble = L => { const vus = new Set(); return L.filter(f => !vus.has(cle(f)) && vus.add(cle(f))); };
 /** Le disque a-t-il bien ce titre et cet artiste, à une faute de frappe près ? */
@@ -151,13 +152,13 @@ const catalogue = {
   chercher: async texte => {
     const M = utiles(texte).slice(0, 8); if (!M.length) return [];
     const principal = (async () => { const L = classe(await albums(M, ' AND '), M); return L.length || M.length < 2 ? L : classe(await albums(M, ' OR '), M); })();
-    const secours = () => itunes(texte).then(L => L.map(f => ({ f, ...noter(M, f.title, f.artist, 1, f.type, false) })).filter(x => x.part >= .6).sort((a, b) => b.note - a.note));
     // MusicBrainz est souvent débordé : au bout de deux secondes et demie, le deuxième catalogue prend le relais, s'il a bien tous les mots cherchés.
     const vite = await Promise.race([principal.catch(() => null), new Promise(ok => setTimeout(ok, 2500, undefined))]);
     if (vite?.length) return vite;
-    const autre = secours(), net = X => sansDouble(X.map(x => x.f)).slice(0, 20), rejet = () => Promise.reject('rien');
+    const autre = itunesClasse(texte, M), net = X => sansDouble(X.map(x => x.f)).slice(0, 20), rejet = () => Promise.reject('rien');
     const L = await Promise.any([principal.then(L => L.length ? L : rejet()), autre.then(X => X[0]?.part === 1 ? net(X) : rejet())]).catch(() => null);
-    if (L) return L;
+    // `suite` : les résultats de MusicBrainz, s'ils arrivent après.
+    if (L) return L[0].groupe ? L : Object.assign(L, { suite: principal.then(P => P.length ? sansDouble([...P, ...L]).slice(0, 25) : null, () => null) });
     const reste = net(await autre.catch(() => [])); // seulement une partie des mots
     return reste.length ? reste : vite || principal;
   },
@@ -195,6 +196,17 @@ const catalogue = {
     if (!S && !L) refus('reseau');
     return S;
   },
+  /** Pochettes au choix. Appelle `montre` avec chaque lot dès qu'un catalogue répond ; échoue si aucun ne répond. */
+  pochettes: async (texte, montre) => {
+    const M = utiles(texte).slice(0, 8); if (!M.length) return;
+    const lot = (L, urls) => montre(L.map(f => ({ title: f.title, artist: f.artist, vignette: f.vignettes[0], urls: urls(f) })));
+    const R = await Promise.allSettled([
+      itunesClasse(texte, M).then(X => lot(X.map(x => x.f).filter(f => f.grande).slice(0, 18), f => [f.grande])),
+      albums(M, ' AND ').then(L => lot(classe(L, M, 12), f => [pochetteDe('release-group', f.groupe, 500), ...f.vignettes])),
+    ]);
+    if (R.every(x => x.status === 'rejected')) refus('reseau');
+  },
+  image,
   proche: (texte, L) => { const T = mots(texte); return mots(L).every(m => presence(m, T)); },
   camera,
 };

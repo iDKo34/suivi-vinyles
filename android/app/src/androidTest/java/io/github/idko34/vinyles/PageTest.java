@@ -144,4 +144,21 @@ public class PageTest {
         attend("window.itu", 40);
         assertEquals("le catalogue de secours répond", "\"oui\"", js("itu"));
     }
+
+    /** Changer la pochette d'un disque enregistré en la choisissant parmi celles trouvées en ligne. */
+    @Test public void choisitUnePochette() throws Exception {
+        ouvre();
+        attend("document.getElementById('add')&&!document.getElementById('add').hidden", 60);
+        js(clic("add"));
+        js(mets("f-artist", "System of a Down")); js(mets("f-title", "Toxicity"));
+        js(clic("pick"));
+        attend("[...document.querySelectorAll('#cg img')].some(i=>i.naturalWidth>0)", 60);
+        Thread.sleep(3000);
+        photo("9-choix");
+        js("document.querySelector('#cg button').click()");
+        attend("!document.getElementById('dcov').open&&document.querySelector('#pv img')?.naturalWidth>0", 60);
+        photo("9-fiche");
+        js(clic("save"));
+        attend("[...document.querySelectorAll('.card')].some(c=>c.textContent.includes('Toxicity')&&c.querySelector('img')?.src.includes('/_blob/'))", 20);
+    }
 }

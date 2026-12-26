@@ -65,6 +65,7 @@ nav a[aria-current]{background:var(--black);color:#fff}
 .bar span{overflow-wrap:anywhere;line-height:1.2}
 .list div{display:flex;justify-content:space-between;gap:16px;padding-block:10px;border-bottom:1px solid var(--line)}
 .look{margin-bottom:18px}.look label{display:grid;gap:6px;font-weight:600;font-size:15px}.look p{margin:8px 0 0;font-size:15px;color:var(--soft)}.look p:empty{display:none}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px;margin-top:14px}.cg button{padding:0;border:0;border-radius:4px;min-height:0;font-weight:400;text-align:left;line-height:1.25;align-content:start;display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:6px;background:none;color:inherit}.cg small{font-size:13px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#vcov{margin-top:22px}.tap{padding:0;border:0;border-radius:4px;background:none;color:inherit;display:block;text-align:center;font-size:14px;font-weight:600;line-height:1.3;min-height:0;width:100%}.tap .cov{width:100%}.det .tap .cov{margin-bottom:6px}
 .found{display:grid;gap:8px;margin-bottom:18px;max-height:340px;overflow:auto}
 .found button{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;justify-content:start;text-align:left;border:1.5px solid var(--line);border-radius:10px;padding:8px;font-weight:400;line-height:1.3}
 .found .cov{width:56px}.found small{display:block;color:var(--soft);font-size:14px}.found .own{color:var(--hot);font-weight:600}
@@ -78,7 +79,7 @@ dialog::backdrop{background:#171314b3}body:has(dialog[open]){overflow:hidden}
 .grid label{grid-column:span 2;font-weight:600;font-size:15px}.grid .w3{grid-column:span 3}.grid .w6{grid-column:span 6}
 .grid input,.grid select,.grid textarea{margin-top:4px;font-weight:400}
 .pic{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center;background:var(--tint);border-radius:14px;padding:14px;margin-bottom:18px}
-.pic .row{gap:8px}.pic button{padding-inline:14px}.pic p{font-size:15px;margin-bottom:10px}
+.pic .row{gap:8px}.pic button{padding-inline:14px}.pic .tap{padding:0}.pic p{font-size:15px;margin-bottom:10px}
 .foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:22px}
 .det{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:28px}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:18px 0}dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
@@ -94,7 +95,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-r
 .hero{grid-template-columns:minmax(0,1fr);gap:0}.deck{order:-1;min-height:244px;margin-top:10px}.disc{width:236px;left:38%;top:4px}.deck .cov{width:180px}.hero .txt{padding-block:18px 24px}
 .wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
 .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid label,.grid .w3{grid-column:span 1}.grid .w6{grid-column:1/-1}
-.det{grid-template-columns:minmax(0,1fr)}.det>.cov{max-width:220px}.pic{grid-template-columns:84px minmax(0,1fr)}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
+.det{grid-template-columns:minmax(0,1fr)}.det>.cov,.det>.tap{max-width:220px}.pic{grid-template-columns:84px minmax(0,1fr)}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><div class="in">
@@ -117,7 +118,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-r
 </main>
 <dialog id="dform" aria-labelledby="fh"><form class="box" id="form" novalidate>
 <div class="dh"><h2 id="fh">Nouveau disque</h2><button type="button" class="x" data-close aria-label="Fermer">×</button></div>
-<div class="pic"><div id="pv"></div><div><p id="ph">Ajoute une photo de la pochette.</p><div class="row"><button type="button" id="scan" class="full" hidden>Scanner</button><button type="button" id="shot" hidden>Photographier</button><button type="button" id="pick">Choisir une photo</button><button type="button" id="nopic" hidden>Retirer</button></div><input id="file" type="file" accept="image/*" hidden></div></div>
+<div class="pic"><div id="pv"></div><div><p id="ph">Ajoute une photo de la pochette.</p><div class="row"><button type="button" id="scan" class="full" hidden>Scanner le code</button><button type="button" id="pick">Choisir la pochette</button></div></div></div>
 <div id="vlook" class="look" hidden><label>Chercher dans le catalogue<input id="look" type="search" enterkeyhint="search" autocomplete="off" placeholder="Artiste, titre ou les deux"></label><p id="lk" role="status"></p></div>
 <div id="found" class="found" hidden></div>
 <div class="grid">
@@ -131,6 +132,11 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-r
 <div class="foot"><button type="button" data-close>Annuler</button><button class="full" id="save">Enregistrer</button></div>
 </form></dialog>
 <dialog id="ddet" aria-label="Fiche du disque"><div class="box" id="det"></div></dialog>
+<dialog id="dcov" aria-labelledby="ch"><div class="box">
+<div class="dh"><h2 id="ch">Pochette</h2><button type="button" class="x" data-close aria-label="Fermer">×</button></div>
+<div class="row"><button type="button" id="file1" class="full">Importer une image</button><button type="button" id="shot" hidden>Prendre une photo</button><button type="button" id="nopic" hidden>Retirer</button></div><input id="file" type="file" accept="image/*" hidden>
+<div id="vcov" class="look" hidden><label>Chercher une pochette<input id="cq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Artiste et titre"></label><p id="cs" role="status"></p><div id="cg" class="cg"></div></div>
+</div></dialog>
 <div id="toast" popover="manual" role="status"><span id="tt"></span><button id="tu" hidden>Annuler</button></div>
 <script>
 {
@@ -247,7 +253,7 @@ function drawDet(){const r=by(openId);if(!r){$('ddet').close();return}if(detSnap
   const li=el('input',{id:'lendto',placeholder:'Prénom','aria-label':'Prêté à',autocomplete:'off'}),lf=el('form',{className:'lend',hidden:true},li,el('button',{className:'full',textContent:'Prêter'}));
   lf.onsubmit=e=>{e.preventDefault();const t=li.value.trim();if(t)patch(r,{lentTo:t,lentOn:today()},'Prêt noté')};
   $('det').replaceChildren(el('div',{className:'dh'},el('div',{},el('h2',{textContent:s(r.title)||'Sans titre'}),el('p',{textContent:s(r.artist),style:'font-size:18px;margin-top:6px'})),el('button',{className:'x',textContent:'×','aria-label':'Fermer',on:()=>$('ddet').close()})),
-   el('div',{className:'det'},cover(r),el('div',{},!w&&stars,
+   el('div',{className:'det'},assets&&!ro?el('button',{type:'button',className:'tap',on:()=>covers(r.id)},cover(r),r.cover?'Changer la pochette':'Choisir une pochette'):cover(r),el('div',{},!w&&stars,
     !ro&&el('div',{className:'row'},...(w?[el('button',{className:'full',textContent:'Je l’ai trouvé',on:()=>{$('ddet').close();edit(r.id,'collection')}})]
      :[el('button',{className:'full',textContent:'Noter une écoute',on:()=>listen(r)}),el('button',{textContent:r.fav?'Retirer des favoris':'Favori',on:()=>patch(r,{fav:!r.fav})}),r.lentTo?el('button',{textContent:'Il est rendu',on:()=>patch(r,{lentTo:'',lentOn:''},'Disque rendu')}):el('button',{textContent:'Prêter',on:()=>{lf.hidden=!lf.hidden;if(!lf.hidden)li.focus()}})]).filter(Boolean)),lf,
     el('dl',{},...dd('Prêté à',r.lentTo&&`${r.lentTo}, depuis le ${fdate(r.lentOn)}`),...dd('Appartient',r.owner),...dd('Année',s(r.year)),...dd('Genre',r.genre),...dd('Label',r.label),...dd('Format',r.format),...dd('Disque',r.media&&COND[r.media]),...dd('Pochette',r.sleeve&&COND[r.sleeve]),...dd('Acheté le',r.bought&&fdate(r.bought)),...dd('Rangé',r.place),...dd('Écoutes',!w&&(P.length?`${P.length}, la dernière le ${fdate(P.at(-1))}`:'Aucune')),...dd('Notes',r.notes)),
@@ -255,9 +261,9 @@ function drawDet(){const r=by(openId);if(!r){$('ddet').close();return}if(detSnap
 async function del(r){const{id,snap,...d}=r;try{await write(()=>col.doc(id).delete());$('ddet').close();let kept=false;toast('Disque supprimé',()=>{kept=true;write(()=>col.doc(id).set(d)).catch(e=>toast(why(e)))});if(r.cover&&assets)setTimeout(()=>{if(!kept&&!by(id))assets.delete(r.cover).catch(()=>{})},9000)}catch(e){toast(why(e))}}
 
 /* ---------- formulaire ---------- */
-function prev(){const r=by(editId)||{};$('pv').replaceChildren(cover({title:$('f-title').value||'Titre',artist:$('f-artist').value,cover:noPhoto?'':r.cover,src:photoUrl}));
-  const has=photoUrl||(!noPhoto&&r.cover);$('pick').hidden=!assets;$('pick').textContent=cat?'Galerie':has?'Changer la photo':'Choisir une photo';
-  $('nopic').hidden=!has;$('scan').hidden=$('shot').hidden=$('vlook').hidden=!cat;
+function prev(){const r=by(editId)||{};const has=photoUrl||(!noPhoto&&r.cover),c=cover({title:$('f-title').value||'Titre',artist:$('f-artist').value,cover:noPhoto?'':r.cover,src:photoUrl});
+  $('pv').replaceChildren(assets?el('button',{type:'button',className:'tap','aria-label':'Choisir la pochette',on:()=>covers()},c):c);$('pick').hidden=!assets;$('pick').textContent=has?'Changer la pochette':'Choisir la pochette';
+  $('scan').hidden=$('vlook').hidden=!cat;
   if(!busy)$('ph').textContent=cat?'Scanne le code-barres, ou cherche le disque juste en dessous.':'Commence par l’artiste et le titre.'}
 function edit(id=null,list){editId=id;const r=by(id)?{...by(id),...(list?{list,bought:by(id).bought||today()}:{})}:{list:list||(view()==='envies'?'envies':'collection'),format:'LP',owner:owners[0]};
   opts('f-owner',[['','Non précisé'],...allOwners().map(x=>[x,x]),['+','Autre étiquette…']]);$('f-other').value='';$('wother').hidden=true;
@@ -265,7 +271,7 @@ function edit(id=null,list){editId=id;const r=by(id)?{...by(id),...(list?{list,b
   if(!$('f-format').value)$('f-format').value='Autre';if(!$('f-list').value)$('f-list').value='collection';
   photo=null;photoAuto=noPhoto=false;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';$('ferr').textContent='';$('look').value='';$('lk').textContent='';clearTimeout(typing);seek++;busy=false;$('found').hidden=true;$('fh').textContent=!id?'Nouveau disque':list?'Dans ta collection':'Modifier la fiche';prev();if(!$('dform').open)$('dform').showModal();$('dform').scrollTop=0}
 async function shrink(f){const b=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,1000/Math.max(b.width,b.height)),c=el('canvas',{width:Math.round(b.width*k),height:Math.round(b.height*k)});c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();return new Promise((y,n)=>c.toBlob(x=>x?y(x):n(Error()),'image/jpeg',.85))}
-$('pick').onclick=()=>$('file').click();
+$('pick').onclick=()=>covers();$('file1').onclick=()=>$('file').click();
 /* Recherche dans le catalogue et caméra : seulement dans l'appli Android. */
 const say=(t,b=false)=>{busy=!!t;$('ph').textContent=t;$('scan').disabled=b;if(!t)prev()};
 const setPhoto=(b,auto=false)=>{photo=b;photoAuto=auto;noPhoto=false;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=URL.createObjectURL(b);prev()};
@@ -274,8 +280,8 @@ const has=x=>all.find(r=>norm(r.title)===norm(x.title)&&norm(r.artist)===norm(x.
 async function find(f,none,tell){const n=++seek;tell('Recherche en cours…',true);
   try{let L;for(let i=0;;i++)try{L=await f();break}catch(e){if(n!==seek)return;if(i===2||!navigator.onLine)throw e;tell('Les catalogues sont débordés, je réessaie…',true);await wait(2500);if(n!==seek)return}
     if(n!==seek)return;$('found').hidden=!L.length;if(!L.length){tell(none);return}tell(L.nom?`Lu : ${L.nom}. Touche le bon disque.`:'Touche le bon disque pour remplir la fiche.');
-    $('found').replaceChildren(...L.map(x=>{const d=has(x);return el('button',{type:'button',on:()=>choose(x)},cover({title:x.title,artist:x.artist,src:x.vignettes}),el('span',{},el('strong',{textContent:x.title}),el('small',{textContent:x.artist}),el('small',{textContent:[x.year,x.label,x.pays,x.sorte??(x.vinyle?x.format:'pas un vinyle')].filter(Boolean).join(', ')}),d&&el('small',{className:'own',textContent:d.list==='envies'?'Déjà dans tes envies':'Déjà dans ta collection'})))}));
-    $('found').scrollTop=0}
+    const show=L=>$('found').replaceChildren(...L.map(x=>{const d=has(x);return el('button',{type:'button',on:()=>choose(x)},cover({title:x.title,artist:x.artist,src:x.vignettes}),el('span',{},el('strong',{textContent:x.title}),el('small',{textContent:x.artist}),el('small',{textContent:[x.year,x.label,x.pays,x.sorte??(x.vinyle?x.format:'pas un vinyle')].filter(Boolean).join(', ')}),d&&el('small',{className:'own',textContent:d.list==='envies'?'Déjà dans tes envies':'Déjà dans ta collection'})))}));
+    show(L);$('found').scrollTop=0;L.suite?.then(M=>{if(M&&n===seek&&!$('found').scrollTop)show(M)})}
   catch{if(n===seek){$('found').hidden=true;tell(navigator.onLine?'Les catalogues de disques sont débordés, ça ne vient pas de ta connexion. Réessaie dans une minute.':'Pas de connexion internet. Tu peux remplir la fiche à la main.')}}
   finally{if(n===seek)$('scan').disabled=false}}
 async function choose(x){const n=++seek;$('found').hidden=true;$('lk').textContent='';$('look').blur();for(const k of['artist','title','year','label'])$('f-'+k).value=s(x[k])||(k==='label'||k==='year'?'':$('f-'+k).value);if(x.format)$('f-format').value=x.format;
@@ -284,15 +290,40 @@ async function choose(x){const n=++seek;$('found').hidden=true;$('lk').textConte
   const d=await cat.details(x).catch(()=>null);if(n!==seek)return;
   if(d?.genre)$('f-genre').value=d.genre;if(d?.year)$('f-year').value=d.year;if(d?.label&&!x.label)$('f-label').value=d.label;if(d?.format&&!x.format)$('f-format').value=d.format;
   if(d?.photo&&auto)try{setPhoto(await shrink(d.photo),true)}catch{}
-  if(n===seek)say(photo||by(editId)?.cover?'Fiche remplie. Vérifie, puis enregistre.':'Fiche remplie, sans pochette trouvée. Tu peux la photographier.')}
+  if(n===seek)say(photo||by(editId)?.cover?'Fiche remplie. Vérifie, puis enregistre.':'Fiche remplie, sans pochette trouvée. Touche l’image pour en choisir une.')}
 const under=(t,b)=>{$('lk').textContent=t;if(!b)$('scan').disabled=false};
 const lookup=()=>{clearTimeout(typing);const q=$('look').value.trim();if(q.length<2){seek++;$('found').hidden=true;under('');return}find(()=>cat.chercher(q),'Aucun disque trouvé. Essaie avec moins de mots, ou remplis à la main.',under)};
 $('look').oninput=()=>{clearTimeout(typing);typing=setTimeout(lookup,$('look').value.trim()?700:0)};
 $('look').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lookup();$('look').blur()}};
-$('nopic').onclick=()=>{photo=null;photoAuto=false;noPhoto=true;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';prev()};
+
+/* ---------- choix de la pochette ---------- */
+/* `coverFor` : le disque à changer tout de suite, ou null quand la pochette sera enregistrée avec le formulaire. */
+let coverFor=null,cseek=0,ctyping=0;
+function covers(id=null){coverFor=id;const r=by(id||editId)||{},a=id?r.artist:$('f-artist').value,t=id?r.title:$('f-title').value;
+  $('nopic').hidden=!(id?r.cover:photoUrl||(!noPhoto&&r.cover));$('shot').hidden=$('vcov').hidden=!cat;$('cq').value=[a,t].map(x=>s(x).trim()).filter(Boolean).join(' ');$('cg').replaceChildren();$('cs').textContent='';
+  $('dcov').showModal();$('dcov').scrollTop=0;if(cat)coverSearch()}
+async function coverSearch(){clearTimeout(ctyping);const n=++cseek,q=$('cq').value.trim();$('cg').replaceChildren();if(q.length<2){$('cs').textContent='';return}
+  $('cs').textContent='Recherche en cours…';const vu=new Set(),count=()=>$('cg').childElementCount;
+  try{await cat.pochettes(q,L=>{if(n!==cseek)return;for(const x of L){if(vu.has(x.vignette))continue;vu.add(x.vignette);
+      const im=el('img',{alt:'',src:x.vignette}),b=el('button',{type:'button','aria-label':`${x.title}, ${x.artist}`,on:()=>takeCover(x)},el('span',{className:'cov'},im),el('small',{textContent:x.title}));im.onerror=()=>b.remove();$('cg').append(b)}
+      if(count())$('cs').textContent='Touche la bonne pochette.'});
+    if(n===cseek&&!count())$('cs').textContent='Aucune pochette trouvée. Change les mots, ou importe une image.'}
+  catch{if(n===cseek)$('cs').textContent=navigator.onLine?'Les catalogues sont débordés. Réessaie dans une minute, ou importe une image.':'Pas de connexion internet. Tu peux importer une image.'}}
+async function takeCover(x){const n=++cseek;$('cs').textContent='Je récupère la pochette…';$('dcov').scrollTop=0;
+  try{const b=await cat.image(...x.urls);if(n!==cseek)return;if(!b)throw 0;await putCover(await shrink(b))}catch{if(n===cseek)$('cs').textContent='Cette pochette ne vient pas. Essaie-en une autre.'}}
+/* `b` : l'image, ou null pour retirer la pochette. */
+async function putCover(b){cseek++;const id=coverFor;$('dcov').close();
+  if(!id){if(b)setPhoto(b);else{photo=null;photoAuto=false;noPhoto=true;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';prev()}return}
+  const old=by(id)?.cover;
+  try{const c=b?(await assets.upload(b,{type:'image/jpeg'})).id:'';await write(()=>col.doc(id).update({cover:c,coverAuto:false,coverOff:!b}));if(old)assets.delete(old).catch(()=>{});toast(b?'Pochette enregistrée':'Pochette retirée')}
+  catch(e){toast(e?.code==='quota_or_state'?'La pochette n’a pas pu être enregistrée : stockage plein.':why(e))}}
+$('cq').oninput=()=>{clearTimeout(ctyping);ctyping=setTimeout(coverSearch,700)};
+$('cq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();coverSearch();$('cq').blur()}};
+$('dcov').addEventListener('close',()=>{cseek++;clearTimeout(ctyping)});
+$('nopic').onclick=()=>putCover(null);
 $('scan').onclick=async()=>{try{const c=await cat.camera('code');if(c&&$('dform').open){$('look').value='';$('lk').textContent='';clearTimeout(typing);find(async()=>{const r=await cat.code(c);return Object.assign(r.trouves,{nom:r.nom})},`Le code ${c} n’est pas dans le catalogue. Cherche le disque par son nom, juste en dessous.`,say)}}catch{say('La caméra n’est pas accessible. Autorise-la dans les réglages du téléphone.')}};
-$('shot').onclick=async()=>{try{const b=await cat.camera('photo');if(b)setPhoto(b)}catch{say('La caméra n’est pas accessible. Autorise-la dans les réglages du téléphone.')}};
-$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{setPhoto(await shrink(f));$('ferr').textContent=''}catch{$('ferr').textContent='Cette image ne s’ouvre pas. Essaie en JPEG ou PNG.'}};
+$('shot').onclick=async()=>{try{const b=await cat.camera('photo');if(b)await putCover(b)}catch{$('cs').textContent='La caméra n’est pas accessible. Autorise-la dans les réglages du téléphone.'}};
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let b;try{b=await shrink(f)}catch{toast('Cette image ne s’ouvre pas. Essaie en JPEG ou PNG.');return}await putCover(b)};
 $('f-owner').onchange=()=>{$('wother').hidden=$('f-owner').value!=='+';if(!$('wother').hidden)$('f-other').focus()};
 $('f-title').oninput=$('f-artist').oninput=prev;
 $('form').onsubmit=async e=>{e.preventDefault();const d={};for(const f of FIELDS)d[f]=$('f-'+f).value.trim();const er=$('ferr');er.textContent='';
