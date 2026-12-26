@@ -198,13 +198,13 @@ function wall(){const L=filtered(),v=view(),tot=all.filter(r=>(v==='envies')===(
    :v==='envies'?[el('h2',{textContent:'Quel disque cherches-tu ?'}),el('p',{textContent:'Note ici ceux que tu veux acheter. Une fois trouvé, un bouton le fait passer dans ta collection.'}),!ro&&el('div',{className:'row'},el('button',{className:'full',textContent:'Ajouter une envie',on:()=>edit(null,'envies')}))].filter(Boolean)
    :[el('h2',{textContent:'Trois façons de remplir tes bacs'}),el('p',{textContent:'Scanne le code-barres au dos de la pochette, cherche par artiste ou par titre, ou saisis la fiche à la main.'})])}
 function hero(){const M=mine(),h=$('hero');h.hidden=view()!=='collection';if(h.hidden||!loaded)return;
-  if(!M.length){$('hk').textContent='Ta discothèque';$('ht').textContent='Pose ton premier disque';$('hw').textContent='Elle est vide pour l’instant.';$('lab').textContent='Face A';$('deck').className='deck';$('deck').querySelector('.cov')?.remove();
+  if(!M.length){$('hk').textContent='Ta discothèque';$('ht').textContent='Pose ton premier disque';$('hw').textContent='Elle est vide pour l’instant.';$('lab').textContent='Face A';$('lab').style.fontSize='';$('deck').className='deck';$('deck').querySelector('.cov')?.remove();
     $('ha').replaceChildren(...ro?[]:[el('button',{className:'full',textContent:'Ajouter un disque',on:()=>edit()})]);return}
   let r=by(pick);if(!r||r.list==='envies'){draw();r=by(pick)}
   const on=playing===r.id,last=plays(r).at(-1);
   $('hk').textContent=on?'Sur la platine':'Et si tu écoutais';$('ht').textContent=s(r.title)||'Sans titre';
   $('hw').textContent=s(r.artist)+(last?`. Dernière écoute le ${fdate(last)}.`:'. Jamais écouté ici.');
-  $('lab').textContent=s(r.label||r.artist).slice(0,28);$('deck').className='deck'+(on?' spin':'');$('deck').querySelector('.cov')?.remove();$('deck').append(cover(r));
+  $('lab').textContent=s(r.label||r.artist).slice(0,28);$('lab').style.fontSize=Math.max(7,Math.min(13,107/Math.max(...$('lab').textContent.split(/\s+/).map(x=>x.length))))+'px';$('deck').className='deck'+(on?' spin':'');$('deck').querySelector('.cov')?.remove();$('deck').append(cover(r));
   $('ha').replaceChildren(...[!ro&&!on&&el('button',{className:'full',textContent:'Je l’écoute',on:()=>listen(r)}),el('button',{textContent:'Un autre',on:()=>{draw();hero()}}),el('button',{textContent:'Voir la fiche',on:()=>detail(r.id)})].filter(Boolean))}
 // Tirage au sort : les disques les moins récemment écoutés d'abord, sans ceux qui sont prêtés.
 function draw(){let L=mine().filter(r=>!r.lentTo&&r.id!==pick);if(!L.length)L=mine();L.sort((a,b)=>s(plays(a).at(-1)).localeCompare(s(plays(b).at(-1))));L=L.slice(0,Math.max(8,Math.ceil(L.length/2)));pick=L[Math.floor(Math.random()*L.length)]?.id||null}
