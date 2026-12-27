@@ -211,7 +211,7 @@ public class PageTest {
         attend("[...document.querySelectorAll('#void button')].some(b=>b.textContent==='Chercher par artiste')", 20);
         js("[...document.querySelectorAll('#void button')].find(b=>b.textContent==='Chercher par artiste').click()");
         js("(e=>{e.value='daft punk';e.dispatchEvent(new Event('input'))})(document.getElementById('aq'))");
-        attend("[...document.querySelectorAll('.alb strong')].some(x=>x.textContent==='Discovery')&&/^Daft Punk.* vinyles/.test(document.getElementById('as').textContent)", 240);
+        attend("[...document.querySelectorAll('.alb strong')].some(x=>x.textContent==='Discovery')&&/^Daft Punk.* vinyles?/.test(document.getElementById('as').textContent)", 280);
         photo("12-artiste");
         js("[...document.querySelectorAll('.alb')].find(x=>x.querySelector('strong').textContent==='Discovery').querySelector('button').click()");
         attend("['Fnac','Discogs','eBay'].every(n=>[...document.querySelectorAll('.alb .act button')].some(b=>b.textContent===n))", 10);
@@ -225,5 +225,22 @@ public class PageTest {
         attend("document.getElementById('wall').classList.contains('rows')&&localStorage.getItem('vue')==='liste'", 10);
         photo("14-liste");
         js("document.getElementById('mode').click()");
+    }
+
+    /** Les idées viennent des artistes déjà présents et des grands albums du même genre. */
+    @Test public void ideesDeDisques() throws Exception {
+        ouvre();
+        attend("document.getElementById('add')&&!document.getElementById('add').hidden", 60);
+        js(clic("add")); js(mets("f-artist", "Daft Punk")); js(mets("f-title", "Homework")); js(mets("f-genre", "Électro")); js(clic("save"));
+        attend("[...document.querySelectorAll('.card')].some(c=>c.textContent.includes('Homework'))", 20);
+        js("location.hash='#idees'");
+        attend("document.querySelectorAll('#ib .alb').length===8&&/Électro, comme/.test(document.getElementById('ib').textContent)", 30);
+        attend("[...document.querySelectorAll('#ia .alb')].some(x=>x.textContent.includes('Tu as'))", 300);
+        assertEquals("false", js("[...document.querySelectorAll('#ia .alb strong')].some(x=>x.textContent==='Homework')"));
+        photo("15-idees");
+        js("document.querySelector('#ib .alb button').click()");
+        js("window.nom=document.querySelector('#ib .alb strong').textContent;[...document.querySelectorAll('#ib button')].find(b=>b.textContent==='Pas pour moi').click()");
+        attend("![...document.querySelectorAll('#ib .alb strong')].some(x=>x.textContent===nom)", 10);
+        js("location.hash='#collection'");
     }
 }
