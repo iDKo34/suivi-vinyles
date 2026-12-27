@@ -39,8 +39,11 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.BooleanSupplier;
 
 import org.json.JSONObject;
 
@@ -52,6 +55,7 @@ public class MainActivity extends Activity {
     private static final Map<String, String> TYPES = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "woff2", "font/woff2");
 
     private final ExecutorService fond = Executors.newFixedThreadPool(8);
+    private final Set<String> laisses = ConcurrentHashMap.newKeySet();
     private Disques disques;
     private volatile Maj maj;
     WebView web; // lu par le test
@@ -194,19 +198,23 @@ public class MainActivity extends Activity {
         String h = u.getHost();
         return "https".equals(u.getProtocol()) && (h.equals("idko34.github.io") || h.equals("musicbrainz.org") || h.equals("api.upcitemdb.com") || h.equals("itunes.apple.com") || h.endsWith(".mzstatic.com") || h.equals("coverartarchive.org") || h.equals("archive.org") || h.endsWith(".archive.org"));
     }
-    private static byte[] octets(String adresse) {
+    private static byte[] octets(String adresse) { return octets(adresse, () -> false); }
+    /** `inutile` : la page n'attend plus la réponse, on cesse d'insister. */
+    private static byte[] octets(String adresse, BooleanSupplier inutile) {
         try {
             URL u = new URL(adresse);
             for (int saut = 0, reprises = 0; saut < 6; saut++) {
-                if (!permis(u)) return null;
+                if (!permis(u) || inutile.getAsBoolean()) return null;
                 HttpURLConnection c = (HttpURLConnection) u.openConnection();
                 c.setInstanceFollowRedirects(false);
                 c.setConnectTimeout(12000);
                 c.setReadTimeout(20000);
                 c.setRequestProperty("User-Agent", "MesVinyles/1.0 (application Android personnelle)");
+                boolean fini = false; // réponse lue en entier : la connexion resservira, ce qui évite de la rouvrir à chaque demande
                 try {
                     int code = c.getResponseCode();
-                    if (code == 200) try (InputStream i = c.getInputStream()) { return Disques.lit(i, 8 << 20); }
+                    if (code == 200) try (InputStream i = c.getInputStream()) { byte[] b = Disques.lit(i, 8 << 20); fini = true; return b; }
+                    try (InputStream i = code < 400 ? c.getInputStream() : c.getErrorStream()) { if (i != null) Disques.lit(i, 1 << 20); fini = true; }
                     // MusicBrainz refuse la plupart des demandes quand il est chargé, avec « retry-after: 1 » : on insiste, une fois par seconde.
                     if (code == 503 && reprises < 12) { saut--; reprises++; Thread.sleep(1100); continue; }
                     String suite = c.getHeaderField("Location");
@@ -215,7 +223,7 @@ public class MainActivity extends Activity {
                 } catch (IOException e) {
                     if (reprises++ > 1) return null; // une coupure passagère : on retente
                     saut--;
-                } finally { c.disconnect(); }
+                } finally { if (!fini) c.disconnect(); }
             }
         } catch (IOException ignored) {
         } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
@@ -245,7 +253,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void retire(String id) { disques.retire(id); }
         @JavascriptInterface public boolean photo(String id, String image) { return disques.posePhoto(id, Disques.base64(image)); }
         @JavascriptInterface public void oubliePhoto(String id) { File f = disques.photo(id); if (f != null) f.delete(); }
-        @JavascriptInterface public void va(String n, String url) { fond.execute(() -> { byte[] b = octets(url); repond(n, b == null ? null : Base64.encodeToString(b, Base64.NO_WRAP)); }); }
+        /** La page n'a plus besoin de la réponse `n`, par exemple parce que la recherche a changé. */
+        @JavascriptInterface public void laisse(String n) { laisses.add(n); }
+        @JavascriptInterface public void va(String n, String url) { fond.execute(() -> { byte[] b = octets(url, () -> laisses.contains(n)); laisses.remove(n); repond(n, b == null ? null : Base64.encodeToString(b, Base64.NO_WRAP)); }); }
         @JavascriptInterface public void sauvegarde(String n) { choisit(n, () -> cree("mes-vinyles-" + java.time.LocalDate.now() + ".zip", "application/zip", BACKUP)); }
         @JavascriptInterface public void restaure(String n) { choisit(n, () -> ouvre("*/*", RESTORE)); }
         @JavascriptInterface public void vibre() { getSystemService(Vibrator.class).vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE)); }
