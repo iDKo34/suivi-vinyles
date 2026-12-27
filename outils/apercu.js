@@ -47,7 +47,7 @@ function fauxTelephone() {
   const texte = s => page.innerText(s), onglet = nom => page.click(`nav >> text=${nom}`);
 
   await page.goto('https://appassets.androidplatform.net/index.html'); await photo('vide');
-  await page.click('#add'); await page.fill('#look', 'moon safari air'); await page.waitForTimeout(600); await page.click('#found button >> nth=0');
+  await page.click('#add'); await page.fill('#look', 'moon safari air'); await page.click('#found button >> nth=0');
   await page.waitForFunction(() => /Fiche remplie/.test(document.getElementById('ph').textContent)); await photo('fiche');
   await page.click('#save'); await page.waitForSelector('.card'); verifie('disque ajouté', /Moon Safari/.test(await texte('#wall')));
   await page.click('#mode'); await photo('liste'); verifie('vue en liste', await page.locator('#wall.rows').count() === 1);
