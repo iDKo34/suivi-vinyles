@@ -12,4 +12,4 @@ adb shell dumpsys package com.google.android.webview | grep -m1 versionName | te
 grep -h '^DISQUES\|^SAISIE' maj-*.txt | tee -a resultat.txt
 adb pull /sdcard/Android/data/$P/files/captures captures
 adb logcat -d | grep -E 'AndroidRuntime|chromium.*CONSOLE' | tail -40 >> resultat.txt
-! grep -q 'DISQUES PERDUS' resultat.txt && grep -q '^OK (' resultat.txt
+grep -q "DISQUES GARDÉS" resultat.txt && grep -q '^OK (' resultat.txt
