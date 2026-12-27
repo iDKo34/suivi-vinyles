@@ -14,7 +14,7 @@ function fauxTelephone() {
     if (/version\.json/.test(u)) return { version: 1, dernierApk: 99 };
     if (/itunes/.test(u)) return { results: /air|safari/i.test(u) ? ['Moon Safari', 'Love 2'].map((t, i) => ({ collectionName: t, collectionId: i + 1, artistId: 7, artistName: 'Air', artworkUrl100: 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg', releaseDate: '1998', primaryGenreName: 'Electronic' })) : [] };
     if (/\/2\/url/.test(u)) return { urls: [{ relations: [{ artist: { id: 'a1', name: 'Air', disambiguation: 'French band' } }] }] };
-    if (/\/2\/artist/.test(u)) return { artists: [{ id: 'a1', name: 'Air', score: 100, disambiguation: 'French band' }, { id: 'a2', name: 'Air', score: 84, disambiguation: 'US jazz trio' }] };
+    if (/\/2\/artist/.test(u)) return { artists: [{ id: 'a1', name: 'Air', score: 100, disambiguation: 'French band' }, { id: 'a2', name: 'Air', score: 84, disambiguation: 'US jazz trio' }, { id: 'a3', name: 'Air Supply', score: 82 }] };
     if (/release-group\?artist/.test(u)) return { 'release-group-count': 1, 'release-groups': [AIR[0]['release-group']] };
     if (/release-group\/\?/.test(u)) return { 'release-groups': /safari/i.test(u) ? [{ ...AIR[0]['release-group'], 'artist-credit': [{ name: 'Air' }], count: 30 }] : [] };
     if (/inc=recordings/.test(u)) return { media: [{ format: '12" Vinyl', tracks: [{ number: 'A1', title: 'La femme d’argent', length: 430000 }, { number: 'B1', title: 'All I Need', length: 268000 }] }] };
@@ -54,6 +54,7 @@ function fauxTelephone() {
   await page.waitForFunction(() => JSON.parse(localStorage.disques)[0][1].tracks?.length === 2); await page.fill('#q', 'femme d argent'); verifie('trouvé par un morceau', /Moon Safari/.test(await texte('#wall'))); await page.fill('#q', '');
   await page.click('.card'); await photo('detail'); await page.click('.lk');
   await page.waitForFunction(() => /4 vinyles/.test(document.getElementById('as').textContent)); await photo('artiste');
+  verifie('vrais homonymes seulement', /jazz trio/.test(await texte('#ao')) && !/Supply/.test(await texte('#ao')));
   verifie('CD exclu', !/Pocket Symphony/.test(await texte('#al'))); verifie('disque reconnu', /Dans ta collection/.test(await texte('#al')));
   await page.click('.alb:has-text("Talkie Walkie") >> button >> nth=0'); await page.click('#al >> text=Discogs'); verifie('boutique', /discogs.*Talkie/.test(await page.evaluate(() => window.ouvert)));
   await page.click('#al >> text=Ajouter à mes envies'); await page.waitForFunction(() => /Dans tes envies/.test(document.getElementById('al').textContent));

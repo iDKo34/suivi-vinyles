@@ -319,7 +319,9 @@ const catalogue = {
       if (p.value && a.value && L.length) { trouves.set(k, L); if (trouves.size > 60) trouves.delete(trouves.keys().next().value); }
       return L;
     });
-    const L = await Promise.any([principal.then(L => L.length ? L : rejet()), autre.then(X => X[0]?.part === 1 ? net(X) : rejet())]).catch(() => null);
+    // Aucun mot dans le nom de l'artiste : ce sont souvent des reprises. On laisse alors une chance à MusicBrainz avant de les montrer.
+    const douteux = X => M.length > 1 && !M.some(m => presence(m, mots(X[0].f.artist)) > .6);
+    const L = await Promise.any([principal.then(L => L.length ? L : rejet()), autre.then(async X => X[0]?.part !== 1 ? rejet() : (douteux(X) && await new Promise(ok => setTimeout(ok, 1500)), net(X)))]).catch(() => null);
     return L ? Object.assign([...L], { suite: tout.catch(() => null) }) : tout;
   },
   /** La personne a fini ou quitté : la recherche en cours ne sert plus. */

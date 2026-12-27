@@ -374,12 +374,12 @@ $('aq').oninput=()=>{clearTimeout(atyping);atyping=setTimeout(artType,$('aq').va
 $('aq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();artType();$('aq').blur()}};
 function drawArt(loading=false){const a=art,top=$('dart').scrollTop,V=a?.vinyles||[],O=a?.autresAlbums||[];
   const mineToo=O.filter(x=>owned(x)?.list!=='envies'&&owned(x)),rest=O.filter(x=>!mineToo.includes(x)),std=x=>x.sorte==='album';
-  const n=V.length+mineToo.length,who=a?.artiste?.nom||'';
+  const n=V.length+mineToo.length,who=a?.artiste?.nom||'',more=(a?.autres||[]).filter(o=>o.juste||!n).slice(0,4); // les vrais homonymes, ou tout ce qui ressemble si rien n'est trouvé
   $('as').textContent=!a&&!loading?'Écris un nom pour voir ses albums sortis en vinyle.':!a?'Je cherche ses vinyles…'
     :!a.fini?(n?`${pl(n,'vinyle trouvé','vinyles trouvés')} pour l’instant, je continue…`:'Je cherche ses vinyles, ça peut prendre une minute…')
     :a.panne?(navigator.onLine?'Le catalogue des vinyles est débordé, la liste est incomplète. Réessaie dans une minute.':'Pas de connexion internet.')
     :n?`${who}${a.artiste?.info?` (${a.artiste.info})`:''} : ${pl(n,'vinyle')}${a.partiel?', les plus connus':''}.`:rest.length?'Aucun vinyle connu du catalogue pour cet artiste.':'Je ne trouve pas cet artiste. Vérifie l’orthographe.';
-  $('ao').replaceChildren(...a?.fini&&a.panne&&navigator.onLine?[el('button',{type:'button',textContent:'Réessayer',on:artRetry})]:[],...a?.fini&&a.autres.length?[el('small',{textContent:'Ou bien :',style:'align-self:center;color:var(--soft)'}),...a.autres.slice(0,4).map(o=>el('button',{type:'button',textContent:o.nom+(o.info?` (${o.info.slice(0,40)})`:''),on:()=>{$('aq').value=o.nom;artSearch(o)}}))]:[]);
+  $('ao').replaceChildren(...a?.fini&&a.panne&&navigator.onLine?[el('button',{type:'button',textContent:'Réessayer',on:artRetry})]:[],...a?.fini&&more.length?[el('small',{textContent:'Ou bien :',style:'align-self:center;color:var(--soft)'}),...more.map(o=>el('button',{type:'button',textContent:o.nom+(o.info?` (${o.info.slice(0,40)})`:''),on:()=>{$('aq').value=o.nom;artSearch(o)}}))]:[]);
   const part=(t,L,note)=>L.length?[el('h3',{textContent:t}),note&&el('p',{textContent:note}),...L.map(x=>albumRow(x))].filter(Boolean):[];
   $('al').replaceChildren(...part('Albums',[...V.filter(std),...mineToo].sort((x,y)=>s(x.year||9999).localeCompare(s(y.year||9999)))),...part('EP',V.filter(x=>x.sorte==='EP')),...part('Concerts, compilations et remix',V.filter(x=>!std(x)&&x.sorte!=='EP')),
     ...a?.fini||!V.length?part('Vinyle à vérifier',rest,'Ces albums existent, mais je ne sais pas s’ils sont sortis en vinyle.'):[]);
@@ -406,7 +406,7 @@ const nope=x=>el('button',{type:'button',textContent:'Pas pour moi',on:()=>{refu
 const row=x=>albumRow(x,ideas,nope(x)), fresh=x=>!owned(x)&&!refused.has(ikey(x));
 function pickClassics(){const M=mine(),W={};for(const r of M)if(r.genre)W[r.genre]=(W[r.genre]||0)+1;const known=Object.values(W).reduce((a,b)=>a+b,0),seen=new Set();
   // Surtout tes genres, avec une petite chance pour les autres.
-  return(window.IDEES||[]).filter(fresh).map(x=>({x,n:draw01(ikey(x))**(1/(known?.15+3*(W[x.genre]||0)/known:1))})).sort((a,b)=>b.n-a.n).filter(({x})=>!seen.has(x.artist)&&seen.add(x.artist)).slice(0,8)
+  const own=new Set(M.map(r=>norm(r.artist)));return(window.IDEES||[]).filter(x=>fresh(x)&&!own.has(norm(x.artist))).map(x=>({x,n:draw01(ikey(x))**(1/(known?.15+3*(W[x.genre]||0)/known:1))})).sort((a,b)=>b.n-a.n).filter(({x})=>!seen.has(x.artist)&&seen.add(x.artist)).slice(0,8)
    .map(({x})=>{const S=M.filter(r=>r.genre===x.genre&&r.title),like=S[Math.floor(draw01(x.title)*S.length)];return{...x,sorte:'album',type:'Album',groupe:s(x.groupe),vignettes:x.groupe?[`https://coverartarchive.org/release-group/${x.groupe}/front-250`]:vign[ikey(x)]?[vign[ikey(x)]]:[],why:like?`${x.genre}, comme ${like.title}`:x.genre}})}
 function ideas(){if(!loaded||!cat)return;
   if(!window.IDEES&&!document.getElementById('ij')){const j=el('script',{id:'ij',src:'idees.js'});j.onload=()=>{if(view()==='idees')ideas()};document.head.append(j)}

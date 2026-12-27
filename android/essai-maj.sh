@@ -9,5 +9,10 @@ adb uninstall $P >/dev/null 2>&1
 adb install -r "$1" || exit 0
 adb shell settings put global hide_error_dialogs 1
 { ouvre 40; voit premier; adb shell am force-stop $P; ouvre 20; voit deuxieme; adb shell input keyevent 4; adb shell input keyevent 4; adb shell input keyevent 4; ouvre 15; voit retour; } | tee "maj-$N.txt"
+# Un disque saisi dans l'APK publié doit être encore là après l'installation du nouveau par-dessus.
+cherche() { for _ in 1 2 3 4 5 6 7 8; do texte | grep -q "$1" && return 0; sleep 4; done; return 1; }
+{ adb shell am force-stop $P; ouvre 15; adb shell input tap 940 210; sleep 4; adb shell input tap 280 1220; sleep 2; adb shell input text Temoin; adb shell input keyevent 66; sleep 5
+  adb exec-out screencap -p > "$S/$N-saisie.png"
+  if cherche Temoin; then adb install -r ../vinyles.apk; ouvre 20; adb exec-out screencap -p > "$S/$N-nouvel-apk.png"; cherche Temoin && echo 'DISQUES GARDÉS' || echo 'DISQUES PERDUS'; else echo 'SAISIE IMPOSSIBLE'; fi; } | tee -a "maj-$N.txt"
 adb logcat -d | grep -E 'FATAL|AndroidRuntime: |chromium.*CONSOLE' | grep -v popover | tail -15 >> "maj-$N.txt"
 adb uninstall $P >/dev/null 2>&1; true
