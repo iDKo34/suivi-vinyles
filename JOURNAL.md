@@ -2,6 +2,7 @@
 
 ## Page 8
 - Code-barres ou référence imprimée à écrire dans la recherche, sans scanner. Le code reste sur la fiche et sert à reconnaître le disque.
+- Chaque envie dit pour qui elle est, au moment de l'ajout ou d'un geste sur sa fiche.
 
 ## Page 7, APK 1.2 (27 décembre 2026)
 - Collection en liste ou en pochettes, choix gardé.

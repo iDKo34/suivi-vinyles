@@ -60,8 +60,9 @@ function fauxTelephone() {
   verifie('vrais homonymes seulement', /jazz trio/.test(await texte('#ao')) && !/Supply/.test(await texte('#ao')));
   verifie('CD exclu', !/Pocket Symphony/.test(await texte('#al'))); verifie('disque reconnu', /Dans ta collection/.test(await texte('#al')));
   await page.click('.alb:has-text("Talkie Walkie") >> button >> nth=0'); await page.click('#al >> text=Discogs'); verifie('boutique', /discogs.*Talkie/.test(await page.evaluate(() => window.ouvert)));
-  await page.click('#al >> text=Ajouter à mes envies'); await page.waitForFunction(() => /Dans tes envies/.test(document.getElementById('al').textContent));
-  await page.click('#dart .x'); await page.click('#ddet .x'); await onglet('Envies'); await photo('envies'); verifie('envie ajoutée', /Talkie Walkie/.test(await texte('#wall')));
+  await page.selectOption('#al .who1', 'À ma copine'); await photo('pour-qui'); await page.click('#al >> text=Ajouter aux envies'); await page.waitForFunction(() => /Dans tes envies/.test(document.getElementById('al').textContent));
+  await page.click('#dart .x'); await page.click('#ddet .x'); await onglet('Envies'); await photo('envies'); verifie('envie ajoutée', /Talkie Walkie/.test(await texte('#wall'))); verifie('envie de sa copine', /À ma copine/.test(await texte('#wall')));
+  await page.click('.card:has-text("Talkie")'); await photo('envie'); await page.selectOption('#det .who1', 'À nous deux'); await page.waitForFunction(() => /À nous deux/.test(document.getElementById('wall').textContent)); verifie('envie passée à nous deux', true); await page.click('#ddet .x');
   await page.click('#add'); await page.fill('#look', 'v2848'); await page.waitForSelector('#found button'); await photo('reference'); verifie('trouvé par sa référence', /V 2848/.test(await texte('#found button >> nth=0')));
   await page.fill('#look', '7 24384 49782 8'); await page.waitForFunction(() => document.querySelectorAll('#found button').length === 1); verifie('trouvé par un code tapé', /Moon Safari/.test(await texte('#found')));
   await page.fill('#look', '198704182327'); await page.waitForFunction(() => /Aucun catalogue/.test(document.getElementById('lk').textContent)); await photo('code-inconnu');

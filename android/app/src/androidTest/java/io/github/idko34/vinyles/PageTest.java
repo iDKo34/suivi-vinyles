@@ -215,7 +215,7 @@ public class PageTest {
         photo("12-artiste");
         js("[...document.querySelectorAll('.alb')].find(x=>x.querySelector('strong').textContent==='Discovery').querySelector('button').click()");
         attend("['Fnac','Discogs','eBay'].every(n=>[...document.querySelectorAll('.alb .act button')].some(b=>b.textContent===n))", 10);
-        js("[...document.querySelectorAll('.alb button')].find(b=>b.textContent==='Ajouter à mes envies').click()");
+        js("[...document.querySelectorAll('.alb button')].find(b=>b.textContent==='Ajouter aux envies').click()");
         attend("[...document.querySelectorAll('.alb')].some(x=>x.textContent.includes('Discovery')&&x.textContent.includes('Dans tes envies'))", 20);
         js("document.querySelector('.alb [aria-expanded=true]').scrollIntoView()");
         photo("13-envie");
