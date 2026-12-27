@@ -124,7 +124,7 @@ const itunes = async texte => {
   const [A, B] = R.map(L => L || []), L = Array.from({ length: Math.max(A.length, B.length) }, (_, i) => [A[i], B[i]]).flat().filter(Boolean);
   return L.filter(a => a.collectionName && !/karaoke|tribute|in the style of|originally performed|made famous|performs\b|soundfont/i.test(a.collectionName + ' ' + a.artistName)).map(a => {
     const type = / - Single$/i.test(a.collectionName) ? 'Single' : / - EP$/i.test(a.collectionName) ? 'EP' : 'Album', art = t => (a.artworkUrl100 || '').replace(/\/100x100[^/]*$/, `/${t}x${t}bb.jpg`);
-    return { id: '', groupe: '', artist: a.artistName || '', title: a.collectionName.replace(/ - (Single|EP)$/i, '').replace(/\s*[([][^)\]]*(deluxe|remaster|edition|édition|version|anniversary|expanded|bonus)[^)\]]*[)\]]/gi, '').trim(), year: (a.releaseDate || '').slice(0, 4), type, sorte: { Single: 'single', EP: 'EP' }[type] || 'album', genre: genreDe([{ name: a.primaryGenreName || '', count: 1 }]), vignettes: a.artworkUrl100 ? [art(200)] : [], grande: a.artworkUrl100 ? art(600) : '' };
+    return { id: '', groupe: '', artist: a.artistName || '', title: a.collectionName.replace(/ - (Single|EP)$/i, '').replace(/\s*[([][^)\]]*(deluxe|remaster|edition|édition|version|anniversary|expanded|bonus)[^)\]]*[)\]]/gi, '').trim(), year: (a.releaseDate || '').slice(0, 4), type, sorte: { Single: 'single', EP: 'EP' }[type] || 'album', genre: genreDe([{ name: a.primaryGenreName || '', count: 1 }]), album: a.collectionId, vignettes: a.artworkUrl100 ? [art(200)] : [], grande: a.artworkUrl100 ? art(600) : '' };
   });
 };
 const itunesClasse = (texte, M) => itunes(texte).then(L => L.map((f, i) => ({ f, ...noter(M, f.title, f.artist, 60 / (i + 1), f.type, false) })).filter(x => x.part >= .6).sort((a, b) => b.note - a.note));
@@ -152,6 +152,32 @@ function nomArticle(t) {
 }
 const image = async (...urls) => { for (const u of urls) { const p = await appel(u); if (p) return enBlob(p, 'image/jpeg'); } return null; };
 const pochetteSecours = async (artiste, titre) => { const L = await itunes(artiste + ' ' + titre).catch(() => []), f = L.find(f => f.grande && meme(f, artiste, titre)); return f ? image(f.grande) : null; };
+/** Morceaux d'une édition : { t: titre, d: secondes, s: face }. La face vient des numéros « A1 », « B2 » des vinyles ; sinon elle manque. */
+function morceauxDe(r) {
+  const D = (r.media || []).filter(m => m.tracks?.length), P = [];
+  if (!D.length) return null;
+  let avant = 0; // chaque disque d'un coffret peut recommencer à la face A
+  const faces = D.map(m => m.tracks.map(t => (String(t.number || '').match(/^([A-Z])[\d.-]*[a-z]?$/) || [])[1] || ''));
+  const complet = faces.every(F => F.every(Boolean)), vues = new Set();
+  D.forEach((m, i) => {
+    const F = [...new Set(faces[i])], redite = complet && F.some(f => vues.has(f));
+    m.tracks.forEach((t, j) => {
+      const s = !complet ? '' : redite ? String.fromCharCode(65 + avant + F.indexOf(faces[i][j])) : faces[i][j];
+      P.push({ t: t.title || t.recording?.title || '', d: Math.round((t.length || t.recording?.length || 0) / 1000), s });
+    });
+    if (complet) { F.forEach((f, k) => vues.add(redite ? String.fromCharCode(65 + avant + k) : f)); avant += Math.max(2, F.length); }
+  });
+  return P.filter(x => x.t).length ? P.filter(x => x.t) : null;
+}
+const morceauxItunes = async (artiste, titre) => {
+  const f = (await itunes(artiste + ' ' + titre)).find(f => f.album && meme(f, artiste, titre)); if (!f) return null;
+  for (const pays of ['US', 'FR']) {
+    const r = await appel(`https://itunes.apple.com/lookup?id=${f.album}&entity=song&limit=200&country=${pays}`); if (!r) continue;
+    const L = (JSON.parse(new TextDecoder().decode(await enBlob(r, '').arrayBuffer())).results || []).filter(x => x.wrapperType === 'track' && x.kind === 'song').sort((a, b) => a.discNumber - b.discNumber || a.trackNumber - b.trackNumber);
+    if (L.length) return L.map(x => ({ t: x.trackName, d: Math.round((x.trackTimeMillis || 0) / 1000), s: '' }));
+  }
+  return null;
+};
 const catalogue = {
   chercher: async texte => {
     const M = utiles(texte).slice(0, 8); if (!M.length) return [];
@@ -199,6 +225,24 @@ const catalogue = {
     const S = await pochetteSecours(artiste, titre);
     if (!S && !L) refus('reseau');
     return S;
+  },
+  /** Liste des morceaux : d'abord un pressage vinyle, pour avoir les faces, puis une autre édition, puis iTunes. Null si personne ne connaît le disque. */
+  morceaux: async ({ artiste, titre, groupe, edition }) => {
+    let panne = null;
+    try {
+      if (!groupe) {
+        const M = [...new Set([...utiles(artiste), ...utiles(titre)])].slice(0, 10);
+        groupe = classe(await albums(M, ' AND '), M, 50).find(f => meme(f, artiste, titre))?.groupe;
+      }
+      if (groupe) {
+        const L = (await mb('release', { 'release-group': groupe, inc: 'media', limit: 100 })).releases || [];
+        const exact = L.find(r => r.id === edition && vinyle(r)), p = exact || premier(L), liste = p && morceauxDe(await mb('release/' + p.id, { inc: 'recordings' }));
+        if (liste) return liste;
+      }
+    } catch (e) { panne = e; }
+    const liste = await morceauxItunes(artiste, titre).catch(e => { panne = e; return null; });
+    if (!liste && panne) throw panne;
+    return liste;
   },
   /** Pochettes au choix. Appelle `montre` avec chaque lot dès qu'un catalogue répond ; échoue si aucun ne répond. */
   pochettes: async (texte, montre) => {

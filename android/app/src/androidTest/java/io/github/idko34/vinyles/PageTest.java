@@ -167,4 +167,24 @@ public class PageTest {
         js(clic("save"));
         attend("[...document.querySelectorAll('.card')].some(c=>c.textContent.includes('Toxicity')&&c.querySelector('img')?.src.includes('/_blob/'))", 20);
     }
+
+    /** Un disque enregistré reçoit ses morceaux tout seul, et on le retrouve par le nom de l'un d'eux. */
+    @Test public void morceaux() throws Exception {
+        ouvre();
+        attend("document.getElementById('add')&&!document.getElementById('add').hidden", 60);
+        js("window.res=null;claude.use('catalogue').then(async c=>{const o=[];for(const[artiste,titre]of[['Daft Punk','Discovery'],['Juice WRLD','Death Race for Love'],['Zzqx Inconnu','Disque qui n existe pas']])o.push(await c.morceaux({artiste,titre}).catch(e=>'ko '+e.message));res=o})");
+        attend("window.res", 240);
+        String r = js("JSON.stringify(res.map(L=>Array.isArray(L)?L.map(t=>t.s+' '+t.t+' '+t.d).join(' | '):L))");
+        android.util.Log.i("chromium", "CONSOLE morceaux " + r);
+        assertTrue(r, r.contains("One More Time") && r.contains("Veridis Quo") && r.contains("Robbery") && r.contains("Ring Ring"));
+        js(clic("add"));
+        js(mets("f-artist", "Daft Punk")); js(mets("f-title", "Homework"));
+        js(clic("save"));
+        attend("(e=>{e.value='around the world';e.dispatchEvent(new Event('input'));return [...document.querySelectorAll('.card')].some(c=>c.textContent.includes('Homework')&&c.querySelector('.song'))})(document.getElementById('q'))", 240);
+        photo("10-recherche");
+        js("[...document.querySelectorAll('.card')].find(c=>c.textContent.includes('Homework')).click()");
+        attend("document.querySelectorAll('.trk li').length>10", 10);
+        js("document.querySelector('.trk').scrollIntoView()");
+        photo("10-morceaux");
+    }
 }
