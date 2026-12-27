@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
 
     private final ExecutorService fond = Executors.newFixedThreadPool(8);
     private Disques disques;
-    private Maj maj;
+    private volatile Maj maj;
     WebView web; // lu par le test
     private ValueCallback<Uri[]> picking;
     private PermissionRequest asking;
@@ -225,6 +225,15 @@ public class MainActivity extends Activity {
     /** Appelé depuis la page, hors du fil d'affichage. */
     private final class Pont {
         @JavascriptInterface public void vivante() { maj.vivante(); }
+        /** Version de la page ouverte. */
+        @JavascriptInterface public int version() { return maj.version(); }
+        @JavascriptInterface public int apk() { return BuildConfig.VERSION_CODE; }
+        /** Cherche une mise à jour et rend la version prête à servir, égale à version() s'il n'y a rien de neuf. */
+        @JavascriptInterface public void cherche(String n) { fond.execute(() -> { Maj m = maj; m.cherche(MainActivity::octets); repond(n, String.valueOf(m.prete())); }); }
+        /** Recharge la page dans sa version la plus récente, sans fermer l'appli. */
+        @JavascriptInterface public void relance() { runOnUiThread(() -> { if (!isDestroyed()) { maj = new Maj(MainActivity.this); web.loadUrl(HOME); } }); }
+        /** Ouvre la page de téléchargement de l'APK dans le navigateur. */
+        @JavascriptInterface public void telecharge() { runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://idko34.github.io/suivi-vinyles/vinyles.apk"))); } catch (ActivityNotFoundException ignored) { } }); }
         @JavascriptInterface public String tout() { return disques.tout().toString(); }
         @JavascriptInterface public boolean pose(String id, String corps) { return disques.pose(id, corps); }
         @JavascriptInterface public void retire(String id) { disques.retire(id); }

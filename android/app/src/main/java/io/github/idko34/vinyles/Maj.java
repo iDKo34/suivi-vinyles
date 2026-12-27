@@ -65,8 +65,10 @@ final class Maj {
     int version() { return actif == null ? embarquee : Integer.parseInt(actif.getName()); }
 
     interface Source { byte[] lit(String adresse) throws IOException; }
+    /** Version à servir au prochain chargement de la page. */
+    int prete() { return Math.max(embarquee, p.getInt("version", 0)); }
     /** Prépare la version publiée si elle est plus récente ; à la moindre anomalie, ne change rien. Rend vrai si elle est prête. */
-    boolean cherche(Source s) {
+    synchronized boolean cherche(Source s) {
         File d = null;
         try {
             byte[] liste = s.lit(SITE + LISTE);

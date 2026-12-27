@@ -302,6 +302,20 @@ window.natifRetour = () => {
   if (['#envies', '#chiffres'].includes(location.hash)) { location.hash = '#collection'; return true; }
   return false;
 };
-const fournis = { db, assets, sauvegarde, catalogue };
+/* ---------- version et mise à jour ---------- */
+const SITE = 'https://idko34.github.io/suivi-vinyles/web/version.json';
+const direct = typeof N.relance === 'function'; // APK 1.2 et suivants
+const version = {
+  /** { page, enLigne, apk, dernierApk, prete } ; `enLigne` vaut null hors connexion. `prete` : il suffit de relancer. */
+  lire: async () => {
+    const page = direct ? N.version() : (await (await fetch('version.json')).json()).version, apk = direct ? N.apk() : 0;
+    const prete = direct ? +await demande(n => N.cherche(n)) : 0, r = await appel(SITE);
+    let v = null; try { v = JSON.parse(new TextDecoder().decode(await enBlob(r, '').arrayBuffer())); } catch { }
+    return { page, apk, enLigne: v?.version ?? null, dernierApk: v?.dernierApk ?? 0, prete: direct && prete > page };
+  },
+  relancer: direct ? () => N.relance() : null,
+  telecharger: direct ? () => N.telecharge() : null,
+};
+const fournis = { db, assets, sauvegarde, catalogue, version };
 window.claude = { use: async n => fournis[n] || null };
 }

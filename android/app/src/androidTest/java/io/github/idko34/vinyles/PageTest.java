@@ -187,4 +187,19 @@ public class PageTest {
         js("document.querySelector('.trk').scrollIntoView()");
         photo("10-morceaux");
     }
+
+    /** L'écran Chiffres dit la version ; relancer recharge la page sans fermer l'appli ni toucher aux disques. */
+    @Test public void versionEtRelance() throws Exception {
+        ouvre();
+        attend("document.getElementById('add')&&!document.getElementById('add').hidden", 60);
+        js("location.hash='#chiffres'");
+        attend("/version \\d+/.test(document.getElementById('ver').textContent)", 60);
+        photo("11-version");
+        js("window.avant=1;document.getElementById('vver').scrollIntoView();claude.use('version').then(v=>v.relancer())");
+        Thread.sleep(1500);
+        attend("!window.avant&&document.getElementById('add')&&!document.getElementById('add').hidden", 60);
+        js("window.res=null;claude.use('version').then(v=>v.lire()).then(v=>res=v)");
+        attend("window.res", 60);
+        assertEquals("true", js("res.apk===" + BuildConfig.VERSION_CODE + "&&res.page>0&&!res.prete"));
+    }
 }

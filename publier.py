@@ -2,6 +2,7 @@
 """Prépare une mise à jour de la page : `python3 publier.py` augmente la version si un fichier de web/ a changé.
 
 `python3 publier.py --verifie` échoue si web/version.json n'est pas à jour.
+« dernierApk » est le versionCode de vinyles.apk : l'appli propose de l'installer si elle est plus ancienne.
 Si la page a besoin d'une fonction Android nouvelle, augmenter « apk » dans web/version.json au versionCode qui l'apporte.
 """
 import hashlib, json, pathlib, sys
@@ -14,5 +15,5 @@ if F == actuel['fichiers']:
 elif '--verifie' in sys.argv:
     sys.exit('web/version.json n’est pas à jour : lancer python3 publier.py')
 else:
-    V.write_text(json.dumps({'version': actuel['version'] + 1, 'apk': actuel['apk'], 'fichiers': F}, indent=1) + '\n')
+    V.write_text(json.dumps({'version': actuel['version'] + 1, 'apk': actuel['apk'], 'dernierApk': actuel.get('dernierApk', actuel['apk']), 'fichiers': F}, indent=1) + '\n')
     print('Version', actuel['version'] + 1)

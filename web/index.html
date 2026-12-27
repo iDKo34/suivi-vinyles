@@ -65,7 +65,7 @@ nav a[aria-current]{background:var(--black);color:#fff}
 .bar span{overflow-wrap:anywhere;line-height:1.2}
 .list div{display:flex;justify-content:space-between;gap:16px;padding-block:10px;border-bottom:1px solid var(--line)}
 .look{margin-bottom:18px}.look label{display:grid;gap:6px;font-weight:600;font-size:15px}.look p{margin:8px 0 0;font-size:15px;color:var(--soft)}.look p:empty{display:none}
-.trk{border-top:2px solid var(--ink);margin-top:26px;padding-top:18px}.trk h3{font:800 24px/1.1 Gabarito,sans-serif;margin:0 0 12px}.trk p{color:var(--soft)}.faces{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px 32px}.faces h4{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between}.faces h4 span,.faces small{font-weight:400;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}.faces ol{margin:0;padding:0;list-style:none;counter-reset:n}.faces li{counter-increment:n;display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:4px;align-items:baseline;padding-block:7px;border-bottom:1px solid var(--line);line-height:1.3;overflow-wrap:anywhere}.faces li::before{content:counter(n);color:var(--soft);font-size:14px}.faces .hit span,.card .song{color:var(--hot);font-weight:600}
+.trk{border-top:2px solid var(--ink);margin-top:26px;padding-top:18px}.trk h3{font:800 24px/1.1 Gabarito,sans-serif;margin:0 0 12px}.trk p{color:var(--soft)}.trk p+button{margin-top:12px}.faces{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px 32px}.faces h4{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between}.faces h4 span,.faces small{font-weight:400;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}.faces ol{margin:0;padding:0;list-style:none;counter-reset:n}.faces li{counter-increment:n;display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:4px;align-items:baseline;padding-block:7px;border-bottom:1px solid var(--line);line-height:1.3;overflow-wrap:anywhere}.faces li::before{content:counter(n);color:var(--soft);font-size:14px}.faces .hit span,.card .song{color:var(--hot);font-weight:600}
 .cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px;margin-top:14px}.cg button{padding:0;border:0;border-radius:4px;min-height:0;font-weight:400;text-align:left;line-height:1.25;align-content:start;display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:6px;background:none;color:inherit}.cg small{font-size:13px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#vcov{margin-top:22px}.tap{padding:0;border:0;border-radius:4px;background:none;color:inherit;display:block;text-align:center;font-size:14px;font-weight:600;line-height:1.3;min-height:0;width:100%}.tap .cov{width:100%}.det .tap .cov{margin-bottom:6px}
 .found{display:grid;gap:8px;margin-bottom:18px;max-height:340px;overflow:auto}
 .found button{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;justify-content:start;text-align:left;border:1.5px solid var(--line);border-radius:10px;padding:8px;font-weight:400;line-height:1.3}
@@ -115,6 +115,7 @@ dialog{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-r
 <div class="void" id="void" hidden></div>
 </section>
 <section id="vstat" hidden></section>
+<section id="vver" class="void" hidden><h2>Version</h2><p id="ver"></p><div class="row"><button id="verb"></button></div></section>
 <section id="vsav" class="void" hidden><h2>Sauvegarde</h2><p>Tes disques et tes photos sont gardés sur ce téléphone seulement. Enregistre une sauvegarde de temps en temps, par exemple dans Google Drive.</p><div class="row"><button id="sout" class="full">Enregistrer une sauvegarde</button><button id="sin">Restaurer</button></div></section>
 </main>
 <dialog id="dform" aria-labelledby="fh"><form class="box" id="form" novalidate>
@@ -163,7 +164,7 @@ opts('so',[['new','Ajout récent'],['artist','Artiste'],['title','Titre'],['year
 try{$('so').value=localStorage.getItem('tri')||'new'}catch{}
 if(!$('so').value)$('so').value='new';
 
-let db=null,col=null,assets=null,ro=false,loaded=false,all=[],shown=60,pick=null,playing=null,openId=null,editId=null,photo=null,photoAuto=false,noPhoto=false,typing=0,photoUrl='',cat=null,sav=null,seek=0,toastT;
+let db=null,col=null,assets=null,ro=false,loaded=false,all=[],shown=60,pick=null,playing=null,openId=null,editId=null,photo=null,photoAuto=false,noPhoto=false,typing=0,photoUrl='',cat=null,sav=null,ver=null,seek=0,toastT;
 const nodes=new Map(), by=id=>all.find(r=>r.id===id), view=()=>['envies','chiffres'].includes(location.hash.slice(1))?location.hash.slice(1):'collection';
 const mine=()=>all.filter(r=>r.list!=='envies');
 const plays=r=>Array.isArray(r.plays)?r.plays:[];
@@ -185,7 +186,7 @@ function cover(r){
   box.append(el('b',{textContent:s(r.title)||'Sans titre'}));return box}
 
 /* ---------- messages ---------- */
-function toast(t,undo){clearTimeout(toastT);const o=$('toast'),off=()=>{o.classList.remove('on');try{o.hidePopover()}catch{}};off();$('tt').textContent=t;$('tu').hidden=!undo;$('tu').onclick=()=>{off();undo()};o.classList.add('on');try{o.showPopover()}catch{}toastT=setTimeout(off,undo?8000:4000)}
+function toast(t,undo,label='Annuler'){clearTimeout(toastT);const o=$('toast'),off=()=>{o.classList.remove('on');try{o.hidePopover()}catch{}};off();$('tt').textContent=t;$('tu').hidden=!undo;$('tu').textContent=label;$('tu').onclick=()=>{off();undo()};o.classList.add('on');try{o.showPopover()}catch{}toastT=setTimeout(off,undo?8000:4000)}
 const why=e=>({quota_exceeded:'Le stockage est plein.',revoked:'La connexion aux données est perdue, recharge la page.',invalid_argument:'Tu n’as pas le droit de modifier cette collection.',resource_exhausted:'Trop de demandes à la fois, réessaie dans un instant.'}[e?.code]||'L’enregistrement a échoué, réessaie.');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function write(f){for(let i=0;;i++)try{return await f()}catch(e){if(i>4||!['unavailable','resource_exhausted'].includes(e?.code))throw e;await wait(600*2**i+Math.random()*400)}}
@@ -197,7 +198,7 @@ const time=n=>n?`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`:'', tracks
 const sides=L=>{const o=[];for(const t of L){if(!o.length||o.at(-1).s!==s(t.s))o.push({s:s(t.s),L:[]});o.at(-1).L.push(t)}return o};
 const tracksText=L=>sides(L).map(f=>(f.s?`Face ${f.s}\n`:'')+f.L.map(t=>[t.t,time(t.d)].filter(Boolean).join(' ')).join('\n')).join('\n');
 function readTracks(x){let f='';const o=[];for(const l of x.split('\n').map(l=>l.trim()).filter(Boolean)){const h=l.match(/^face\s+([a-z0-9])\s*:?$/i);if(h){f=h[1].toUpperCase();continue}const d=l.match(/^(.*\S)\s+(\d{1,3}):([0-5]\d)$/);o.push({t:d?d[1]:l,d:d?+d[2]*60+ +d[3]:0,s:f})}return o}
-function trackList(r){const L=tracks(r);if(!L.length)return el('div',{className:'trk'},el('h3',{textContent:'Morceaux'}),el('p',{textContent:trackState(r)}));
+function trackList(r){const L=tracks(r);if(!L.length)return el('div',{className:'trk'},el('h3',{textContent:'Morceaux'}),el('p',{role:'status',textContent:trackState(r)}),cat&&named(r)&&busyTracks!==r.id&&el('button',{textContent:'Chercher les morceaux',on:()=>searchTracks(r.id)}));
   const q=norm($('q').value);
   return el('div',{className:'trk'},el('h3',{textContent:'Morceaux'}),el('div',{className:'faces'},...sides(L).map(f=>{const all=f.L.every(t=>t.d)&&f.L.reduce((a,t)=>a+t.d,0);
     return el('section',{},f.s&&el('h4',{},`Face ${f.s}`,all&&el('span',{textContent:time(all)})),el('ol',{},...f.L.map(t=>el('li',{className:q.length>2&&norm(t.t).includes(q)?'hit':''},el('span',{textContent:t.t}),el('small',{textContent:time(t.d)})))))})))}
@@ -252,7 +253,7 @@ function stats(){const M=mine(),o=$('vstat');if(!loaded)return;
    list('Les plus écoutés',M.filter(r=>plays(r).length).sort((a,b)=>plays(b).length-plays(a).length).slice(0,8).map(r=>[nm(r),pl(plays(r).length,'écoute')]),'Note une écoute depuis une fiche.'),
    list('Prêts en cours',M.filter(r=>r.lentTo).map(r=>[nm(r),`${r.lentTo}, depuis le ${fdate(r.lentOn)}`]),'Tous tes disques sont à la maison.')))}
 function render(){const v=view();for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
-  $('vlist').hidden=v==='chiffres';$('vstat').hidden=v!=='chiffres';$('vsav').hidden=v!=='chiffres'||!sav;
+  $('vlist').hidden=v==='chiffres';$('vstat').hidden=v!=='chiffres';$('vsav').hidden=v!=='chiffres'||!sav;if($('vver').hidden!==(v!=='chiffres'||!ver)){$('vver').hidden=!$('vver').hidden;if(!$('vver').hidden)checkVersion()}
   const g=$('fg').value,G=[...new Set(all.map(r=>s(r.genre)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));opts('fg',[['','Tous genres'],...G.map(x=>[x,x])]);$('fg').value=G.includes(g)?g:'';const w=$('fo').value,W=allOwners();opts('fo',[['','À tout le monde'],...W.map(x=>[x,x])]);$('fo').value=W.includes(w)?w:'';
   $('genres').replaceChildren(...[...new Set([...G,...GENRES])].map(x=>el('option',{value:x})));
   for(const b of document.querySelectorAll('.edit'))b.hidden=ro||!col;
@@ -260,7 +261,7 @@ function render(){const v=view();for(const a of document.querySelectorAll('nav a
 
 /* ---------- fiche ---------- */
 let detSnap=null;
-function detail(id){openId=id;detSnap=null;drawDet();if(!filling)fill(100);if(!$('ddet').open)$('ddet').showModal();$('ddet').scrollTop=0}
+function detail(id){openId=id;detSnap=null;drawDet();{const r=by(id);if(r&&cat&&noTracks(r)&&free(r))searchTracks(id)}if(!$('ddet').open)$('ddet').showModal();$('ddet').scrollTop=0}
 function drawDet(){const r=by(openId);if(!r){$('ddet').close();return}if(detSnap===r.snap)return;detSnap=r.snap;
   const w=r.list==='envies',P=plays(r),dd=(t,v)=>v?[el('dt',{textContent:t}),el('dd',{textContent:v})]:[];
   const stars=el('div',{className:'stars',role:'group','aria-label':'Note'},...[1,2,3,4,5].map(n=>el('button',{className:n<=r.rating?'on':'',textContent:'★','aria-label':`${n} sur 5`,'aria-pressed':String(n===r.rating),disabled:ro,on:()=>patch(r,{rating:r.rating===n?0:n})})));
@@ -362,16 +363,33 @@ const coverKey=r=>norm(r.artist)+'|'+norm(r.title),named=r=>s(r.artist).trim()&&
 const pause=new Map(),free=r=>!(pause.get(r.id)>Date.now());
 const noCover=r=>cat.pochette&&assets&&!r.cover&&!r.coverOff&&named(r)&&stale(r,'coverKey','coverAt');
 const noTracks=r=>cat.morceaux&&!tracks(r).length&&!r.tracksOff&&named(r)&&stale(r,'tracksKey','tracksAt');
-const trackState=r=>!cat||r.tracksOff||!named(r)?'Pas encore de liste. Tu peux l’écrire avec « Modifier ».':noTracks(r)?'Je les cherche, ils vont arriver ici…':'Aucun catalogue ne connaît la liste de ce disque. Tu peux l’écrire avec « Modifier ».';
+let busyTracks=null;
+const drawTracks=()=>{const r=by(openId),o=$('det').querySelector('.trk');if(r&&o)o.replaceWith(trackList(r))};
+const trackState=r=>!cat||r.tracksOff||!named(r)?'Pas encore de liste. Tu peux l’écrire avec « Modifier ».':busyTracks===r.id?'Je les cherche, ça peut prendre une minute…':!free(r)?'Les catalogues sont débordés. Je réessaierai dans quelques minutes.':noTracks(r)?'Ils arrivent, un disque à la fois.':'Aucun catalogue ne connaît la liste de ce disque. Tu peux l’écrire avec « Modifier ».';
 async function fillCover(r){const k=coverKey(r),b=await cat.pochette(r.artist,r.title),img=b&&await shrink(b),now=by(r.id);
   if(now&&!now.cover&&!now.coverOff&&coverKey(now)===k)await col.doc(r.id).update(img?{cover:(await assets.upload(img,{type:'image/jpeg'})).id,coverAuto:true}:{coverKey:k,coverAt:Date.now()})}
-async function fillTracks(r){const k=coverKey(r),L=await cat.morceaux({artiste:r.artist,titre:r.title,groupe:s(r.mbGroup),edition:s(r.mbRelease)}),now=by(r.id);
-  if(now&&!tracks(now).length&&!now.tracksOff&&coverKey(now)===k)await col.doc(r.id).update(L?{tracks:L,tracksAuto:true}:{tracksKey:k,tracksAt:Date.now()})}
+async function fillTracks(r,asked=false){const k=coverKey(r),L=await cat.morceaux({artiste:r.artist,titre:r.title,groupe:s(r.mbGroup),edition:s(r.mbRelease)}),now=by(r.id);
+  if(now&&!tracks(now).length&&(asked||!now.tracksOff)&&coverKey(now)===k)await col.doc(r.id).update(L?{tracks:L,tracksAuto:true,tracksOff:false}:{tracksKey:k,tracksAt:Date.now()})}
+/* Pour la fiche ouverte : tout de suite, sans attendre le tour des autres disques. */
+async function searchTracks(id){if(busyTracks)return;const r=by(id);if(!r)return;busyTracks=id;drawTracks();
+  try{await fillTracks({...r,tracksOff:false},true);pause.delete(id)}catch{pause.set(id,Date.now()+3e5)}
+  busyTracks=null;drawTracks();const o=by(openId);if(o&&openId!==id&&noTracks(o)&&free(o))searchTracks(openId)}
 function fill(wait=1500){clearTimeout(fillT);if(!cat||!col||ro||filling)return;fillT=setTimeout(async()=>{
-  if($('dform').open)return;const open=by(openId),r=open&&noTracks(open)?open:all.find(r=>free(r)&&noCover(r))||all.find(r=>free(r)&&noTracks(r));if(!r){if(all.some(r=>!free(r)&&(noCover(r)||noTracks(r))))fill(6e4);return}filling=true;let next=1500;
-  try{await(r!==open&&noCover(r)?fillCover(r):fillTracks(r))}catch{pause.set(r.id,Date.now()+3e5);next=1e4}
+  if($('dform').open)return;const r=all.find(r=>free(r)&&noCover(r))||all.find(r=>free(r)&&noTracks(r)&&r.id!==busyTracks);if(!r){if(all.some(r=>!free(r)&&(noCover(r)||noTracks(r))))fill(6e4);return}filling=true;let next=1500;
+  try{await(noCover(r)?fillCover(r):fillTracks(r))}catch{pause.set(r.id,Date.now()+3e5);next=1e4}
   filling=false;fill(next)},wait)}
 $('dform').addEventListener('close',()=>fill());
+/* ---------- version ---------- */
+let seen=Date.now();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ver&&Date.now()-seen>6e5){seen=Date.now();checkVersion(true)}});
+async function checkVersion(quiet=false){const p=$('ver'),b=$('verb');if(!quiet){p.textContent='Je vérifie…';b.hidden=true}
+  const v=await ver.lire().catch(()=>null),old=v&&v.dernierApk>v.apk,set=(t,label,on)=>{p.textContent=t;b.hidden=false;b.textContent=label;b.onclick=on},again=()=>checkVersion();
+  if(!v?.enLigne){set(`Tu as la version ${v?.page??'?'}. Je n’arrive pas à voir s’il y en a une plus récente.`,'Réessayer',again);return}
+  const now=v.enLigne>v.page;
+  if(now&&v.prete&&ver.relancer){set(`La version ${v.enLigne} est prête. Tu as la ${v.page}.`,'Mettre à jour',ver.relancer);if(quiet&&!document.querySelector('dialog[open]'))toast(`La version ${v.enLigne} est prête`,ver.relancer,'Mettre à jour');return}
+  if(now){set(`La version ${v.enLigne} est sortie, tu as la ${v.page}. Ferme complètement l’appli, puis rouvre-la.`,'Vérifier encore',again);return}
+  if(old&&ver.telecharger){set(`Tu as la version ${v.page}. Un nouvel APK est disponible : installe-le par-dessus l’appli, tu gardes tes disques.`,'Télécharger l’APK',ver.telecharger);return}
+  set(`Tu as la version ${v.page}, la plus récente.`+(old?' Un nouvel APK existe aussi, à installer par-dessus l’appli : idko34.github.io/suivi-vinyles/vinyles.apk':''),'Vérifier',again)}
 /* ---------- sauvegarde ---------- */
 $('sout').onclick=async()=>{const x=await sav.ecrire();if(x!=='non')toast(x==='ok'?'Sauvegarde enregistrée':'La sauvegarde a échoué.')};
 $('sin').onclick=async()=>{const x=await sav.relire();if(x!=='non')toast(/^\d+$/.test(x)?pl(+x,'disque restauré','disques restaurés'):'Ce fichier n’est pas une sauvegarde de Mes vinyles.')};
@@ -392,7 +410,7 @@ async function start(h){render();
   pick=h?.pick||null;
   use('assets').then(a=>{assets=a;prev()});
 
-  use('catalogue').then(c=>{cat=c;prev();if(c&&loaded){render();fill()}});use('sauvegarde').then(x=>{sav=x;render()});
+  use('catalogue').then(c=>{cat=c;prev();if(c&&loaded){render();fill()}});use('version').then(x=>{ver=x;render();if(x)setTimeout(()=>checkVersion(true),4000)});use('sauvegarde').then(x=>{sav=x;render()});
   use('user').then(async u=>{if(u&&await u.canEdit?.()===false){ro=true;detSnap=null;render()}}).catch(()=>{});
   const late=setTimeout(()=>warn('Tes disques tardent à arriver. Vérifie ta connexion, la page continue d’essayer.'),10000);
   db=await use('db');
