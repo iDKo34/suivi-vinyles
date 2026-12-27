@@ -1,5 +1,8 @@
 # Journal
 
+## Page 8
+- Code-barres ou référence imprimée à écrire dans la recherche, sans scanner. Le code reste sur la fiche et sert à reconnaître le disque.
+
 ## Page 7, APK 1.2 (27 décembre 2026)
 - Collection en liste ou en pochettes, choix gardé.
 - Vinyles par artiste : ceux que tu as, ajout aux envies, recherche chez Fnac, Amazon, Discogs et eBay.

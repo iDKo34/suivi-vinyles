@@ -16,6 +16,9 @@ function fauxTelephone() {
     if (/\/2\/url/.test(u)) return { urls: [{ relations: [{ artist: { id: 'a1', name: 'Air', disambiguation: 'French band' } }] }] };
     if (/\/2\/artist/.test(u)) return { artists: [{ id: 'a1', name: 'Air', score: 100, disambiguation: 'French band' }, { id: 'a2', name: 'Air', score: 84, disambiguation: 'US jazz trio' }, { id: 'a3', name: 'Air Supply', score: 82 }] };
     if (/release-group\?artist/.test(u)) return { 'release-group-count': 1, 'release-groups': [AIR[0]['release-group']] };
+    if (/catno/.test(u)) return { releases: [{ ...AIR[0], country: 'FR', 'label-info': [{ 'catalog-number': 'V 2848', label: { name: 'Source' } }] }] };
+    if (/barcode/.test(u)) return { releases: /724384497828/.test(u) ? [AIR[0]] : [] };
+    if (/upcitemdb/.test(u)) return {};
     if (/release-group\/\?/.test(u)) return { 'release-groups': /safari/i.test(u) ? [{ ...AIR[0]['release-group'], 'artist-credit': [{ name: 'Air' }], count: 30 }] : [] };
     if (/inc=recordings/.test(u)) return { media: [{ format: '12" Vinyl', tracks: [{ number: 'A1', title: 'La femme d’argent', length: 430000 }, { number: 'B1', title: 'All I Need', length: 268000 }] }] };
     if (/\/2\/release\?/.test(u)) return { 'release-count': AIR.length, releases: AIR };
@@ -59,6 +62,10 @@ function fauxTelephone() {
   await page.click('.alb:has-text("Talkie Walkie") >> button >> nth=0'); await page.click('#al >> text=Discogs'); verifie('boutique', /discogs.*Talkie/.test(await page.evaluate(() => window.ouvert)));
   await page.click('#al >> text=Ajouter à mes envies'); await page.waitForFunction(() => /Dans tes envies/.test(document.getElementById('al').textContent));
   await page.click('#dart .x'); await page.click('#ddet .x'); await onglet('Envies'); await photo('envies'); verifie('envie ajoutée', /Talkie Walkie/.test(await texte('#wall')));
+  await page.click('#add'); await page.fill('#look', 'v2848'); await page.waitForSelector('#found button'); await photo('reference'); verifie('trouvé par sa référence', /V 2848/.test(await texte('#found button >> nth=0')));
+  await page.fill('#look', '7 24384 49782 8'); await page.waitForFunction(() => document.querySelectorAll('#found button').length === 1); verifie('trouvé par un code tapé', /Moon Safari/.test(await texte('#found')));
+  await page.fill('#look', '198704182327'); await page.waitForFunction(() => /Aucun catalogue/.test(document.getElementById('lk').textContent)); await photo('code-inconnu');
+  await page.fill('#f-title', 'Arcane'); await page.click('#save'); await page.waitForSelector('.card:has-text("Arcane")'); await page.click('#add'); await page.fill('#look', '198704182327'); await page.waitForFunction(() => /déjà celui/.test(document.getElementById('lk').textContent)); verifie('code reconnu ensuite', true); await page.click('#dform .x');
   await onglet('Idées'); await page.waitForSelector('#ib .alb'); await photo('idees'); verifie('huit idées', await page.locator('#ib .alb').count() === 8);
   await onglet('Chiffres'); await photo('chiffres');
   await page.emulateMedia({ colorScheme: 'dark' }); await onglet('Collection'); await photo('sombre');

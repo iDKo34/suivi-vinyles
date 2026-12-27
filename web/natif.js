@@ -85,7 +85,7 @@ const pochetteDe = (sorte, id, taille) => `https://coverartarchive.org/${sorte}/
 /** Un pressage précis, trouvé par son code-barres. */
 const fiche = r => ({
   id: r.id, groupe: r['release-group']?.id || '', artist: credit(r), title: r.title || '',
-  year: (r.date || '').slice(0, 4), label: r['label-info']?.find(l => l.label?.name)?.label.name || '', format: formatDe(r), vinyle: vinyle(r), pays: r.country || '',
+  year: (r.date || '').slice(0, 4), label: r['label-info']?.find(l => l.label?.name)?.label.name || '', format: formatDe(r), vinyle: vinyle(r), pays: r.country || '', ref: r['label-info']?.find(l => l['catalog-number'] && !/^\[none\]$/i.test(l['catalog-number']))?.['catalog-number'] || '',
   vignettes: [pochetteDe('release', r.id, 250), ...(r['release-group']?.id ? [pochetteDe('release-group', r['release-group'].id, 250)] : [])],
 });
 /** Les pressages vinyles d'abord, sans répéter deux fiches identiques. */
@@ -265,6 +265,10 @@ function fusion(P, X) {
   const entiers = X.filter(x => x.part === 1), reste = sansDouble((P.length ? entiers : entiers.length ? entiers : X).map(x => x.f)).filter(f => !deja.has(cle(f)));
   return [...L, ...reste].slice(0, 25);
 }
+/** Une référence de disque, comme « SHVL 804 », « 88985422011 » ou « 7243 8 49606 1 6 » : au moins deux chiffres de suite et pas de vrai mot. */
+const estReference = t => { const c = t.replace(/[^\p{L}\p{N}]/gu, ''); return c.length >= 4 && c.length <= 18 && /\d{2}/.test(c) && !/\p{L}{6}/u.test(t); };
+/** Les pressages qui portent ce numéro. Le catalogue ignore les espaces et les majuscules. */
+const parReference = async (t, o) => range((await mb('release/', { query: `catno:"${t.replace(/["\\]/g, '').trim()}"`, limit: 40 }, o)).releases || []);
 let recherche = null, page = null; const trouves = new Map();
 const catalogue = {
   /** Un disque du catalogue est-il celui-ci ? */
@@ -311,17 +315,18 @@ const catalogue = {
     recherche?.abort(); const { signal } = recherche = new AbortController(), k = M.join(' ');
     if (trouves.has(k)) return trouves.get(k);
     const o = { signal, presse: true }, rejet = () => Promise.reject('rien'), net = X => sansDouble(X.map(x => x.f)).slice(0, 20);
+    const reference = estReference(texte) ? parReference(texte, o) : Promise.resolve([]);
     const principal = (async () => { const L = classe(await albums(M, ' AND ', o), M); return L.length || M.length < 2 ? L : classe(await albums(M, ' OR ', o), M); })();
     const autre = itunesClasse(texte, M);
-    const tout = Promise.allSettled([principal, autre]).then(([p, a]) => {
-      if (p.status === 'rejected' && a.status === 'rejected') refus('reseau');
-      const L = fusion(p.value || [], a.value || []);
-      if (p.value && a.value && L.length) { trouves.set(k, L); if (trouves.size > 60) trouves.delete(trouves.keys().next().value); }
+    const tout = Promise.allSettled([principal, autre, reference]).then(([p, a, r]) => {
+      const L = [...(r.value || []), ...fusion(p.value || [], a.value || [])].slice(0, 30);
+      if (!L.length && (r.status === 'rejected' || p.status === 'rejected' && a.status === 'rejected')) refus('reseau');
+      if (p.value && a.value && r.value && L.length) { trouves.set(k, L); if (trouves.size > 60) trouves.delete(trouves.keys().next().value); }
       return L;
     });
     // Aucun mot dans le nom de l'artiste : ce sont souvent des reprises. On laisse alors une chance à MusicBrainz avant de les montrer.
     const douteux = X => M.length > 1 && !M.some(m => presence(m, mots(X[0].f.artist)) > .6);
-    const L = await Promise.any([principal.then(L => L.length ? L : rejet()), autre.then(async X => X[0]?.part !== 1 ? rejet() : (douteux(X) && await new Promise(ok => setTimeout(ok, 1500)), net(X)))]).catch(() => null);
+    const L = await Promise.any([reference.then(L => L.length ? L : rejet()), principal.then(L => L.length ? L : rejet()), autre.then(async X => X[0]?.part !== 1 ? rejet() : (douteux(X) && await new Promise(ok => setTimeout(ok, 1500)), net(X)))]).catch(() => null);
     return L ? Object.assign([...L], { suite: tout.catch(() => null) }) : tout;
   },
   /** La personne a fini ou quitté : la recherche en cours ne sert plus. */

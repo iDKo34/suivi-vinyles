@@ -243,4 +243,20 @@ public class PageTest {
         attend("![...document.querySelectorAll('#ib .alb strong')].some(x=>x.textContent===nom)", 10);
         js("location.hash='#collection'");
     }
+
+    /** Sans scanner : une référence imprimée, puis un code-barres, écrits à la main avec le vrai catalogue. */
+    @Test public void codeTape() throws Exception {
+        ouvre();
+        attend("document.getElementById('add')&&!document.getElementById('add').hidden", 60);
+        js(clic("add"));
+        js("(e=>{e.value='SHVL 804';e.dispatchEvent(new Event('input'))})(document.getElementById('look'))");
+        attend("/Dark Side of the Moon/.test(document.querySelector('#found:not([hidden]) button')?.textContent)", 120);
+        photo("16-reference");
+        js("(e=>{e.value='5 099902 987613';e.dispatchEvent(new Event('input'))})(document.getElementById('look'))");
+        attend("document.getElementById('f-ref').value==='5099902987613'&&/Touche/.test(document.getElementById('lk').textContent)&&/Dark Side of the Moon/.test(document.querySelector('#found:not([hidden]) button')?.textContent)", 120);
+        js("window.res=null;claude.use('catalogue').then(c=>c.code('198704182327')).then(r=>res=JSON.stringify(r),e=>res='ko '+e.message)");
+        attend("window.res", 120);
+        android.util.Log.i("chromium", "CONSOLE arcane " + js("res"));
+        js("document.getElementById('dform').close()");
+    }
 }

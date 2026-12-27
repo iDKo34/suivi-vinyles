@@ -147,7 +147,7 @@ main{padding-bottom:150px}#toast{bottom:150px}body:has(dialog[open]) #toast{bott
 <dialog id="dform" aria-labelledby="fh"><form class="box" id="form" novalidate>
 <div class="dh"><h2 id="fh">Nouveau disque</h2><button type="button" class="x" data-close aria-label="Fermer">×</button></div>
 <div class="pic"><div id="pv"></div><div><p id="ph">Ajoute une photo de la pochette.</p><div class="row"><button type="button" id="scan" class="full" hidden>Scanner le code</button><button type="button" id="pick">Choisir la pochette</button></div></div></div>
-<div id="vlook" class="look" hidden><label>Chercher dans le catalogue<input id="look" type="search" enterkeyhint="search" autocomplete="off" placeholder="Artiste, titre ou les deux"></label><p id="lk" role="status"></p></div>
+<div id="vlook" class="look" hidden><label>Chercher dans le catalogue<input id="look" type="search" enterkeyhint="search" autocomplete="off" placeholder="Artiste, titre, code-barres…"></label><p id="lk" role="status"></p></div>
 <div id="found" class="found" hidden></div>
 <div class="grid">
 <label class="w3">Artiste<input id="f-artist" autocomplete="off"></label><label class="w3">Titre<input id="f-title" autocomplete="off"></label>
@@ -157,7 +157,7 @@ main{padding-bottom:150px}#toast{bottom:150px}body:has(dialog[open]) #toast{bott
 <details id="plus"><summary>Plus de détails</summary><div class="grid">
 <label>Label<input id="f-label" autocomplete="off"></label><label>État du disque<select id="f-media"></select></label><label>État de la pochette<select id="f-sleeve"></select></label>
 <label class="w3">Acheté le<input id="f-bought" type="date"></label><label class="w3">Rangé où<input id="f-place" autocomplete="off"></label>
-<label class="w6">Notes<textarea id="f-notes"></textarea></label><label class="w6">Morceaux<textarea id="f-tracks" rows="6" placeholder="Un par ligne. Laisse vide pour qu’ils arrivent tout seuls.&#10;Face A&#10;Premier titre 3:45"></textarea></label></div></details>
+<label class="w6">Code-barres ou référence<input id="f-ref" autocomplete="off" maxlength="40"></label><label class="w6">Notes<textarea id="f-notes"></textarea></label><label class="w6">Morceaux<textarea id="f-tracks" rows="6" placeholder="Un par ligne. Laisse vide pour qu’ils arrivent tout seuls.&#10;Face A&#10;Premier titre 3:45"></textarea></label></div></details>
 <datalist id="genres"></datalist><p id="ferr" class="err" role="alert"></p>
 <div class="foot stick"><button type="button" data-close>Annuler</button><button class="full" id="save">Enregistrer</button></div>
 </form></dialog>
@@ -189,7 +189,7 @@ const GENRES=['Rock','Pop','Jazz','Soul','Funk','Disco','Hip-hop','Électro','Re
 let owners=['À moi','À ma copine','À nous deux'];try{const o=JSON.parse(localStorage.getItem('etiquettes'));if(Array.isArray(o)&&o.length)owners=o.map(String)}catch{}
 const allOwners=()=>[...new Set([...owners,...all.map(r=>s(r.owner)).filter(Boolean)])];
 const keepOwners=()=>{try{localStorage.setItem('etiquettes',JSON.stringify(owners))}catch{}};
-const FIELDS=['artist','title','year','genre','label','format','media','sleeve','owner','bought','place','list','notes'];
+const FIELDS=['artist','title','year','genre','label','format','media','sleeve','owner','bought','place','list','notes','ref'];
 const opts=(id,a)=>$(id).replaceChildren(...a.map(([v,t])=>el('option',{value:v,textContent:t})));
 opts('f-format',FORMATS.map(f=>[f,f]));for(const i of['f-media','f-sleeve'])opts(i,Object.entries(COND));
 opts('ff',[['','Tous'],['fav','Favoris'],['never','Jamais écoutés'],['lent','Prêtés']]);
@@ -241,7 +241,7 @@ function trackList(r){const L=tracks(r);if(!L.length)return el('div',{className:
 let song=new Map(),tracksWas='',from=null;
 function filtered(){const v=view(),q=norm($('q').value).split(/\s+/).filter(Boolean),g=$('fg').value,f=$('ff').value,o=$('so').value,w=$('fo').value;
   const B=all.filter(r=>(v==='envies')===(r.list==='envies')&&(!g||s(r.genre)===g)&&(!w||s(r.owner)===w)&&(v==='envies'||!f||(f==='fav'?r.fav:f==='never'?!plays(r).length:!!r.lentTo)));
-  const txt=r=>norm([r.artist,r.title,r.label,r.genre,r.year,r.place,r.owner,r.notes].join(' ')),bare=x=>x.replace(/[^\p{L}\p{N}]/gu,''),ok=t=>{const u=bare(t);return q.every(w=>t.includes(w)||u.includes(bare(w)||w))};
+  const txt=r=>norm([r.artist,r.title,r.label,r.genre,r.year,r.place,r.owner,r.notes,r.ref].join(' ')),bare=x=>x.replace(/[^\p{L}\p{N}]/gu,''),ok=t=>{const u=bare(t);return q.every(w=>t.includes(w)||u.includes(bare(w)||w))};
   song=new Map();
   const find=test=>B.filter(r=>{if(test(txt(r)))return true;const t=tracks(r).find(t=>test(norm(t.t+' '+s(r.artist))));if(t)song.set(r.id,t.t);return!!t}),hit=q.length?find(ok):B,L=hit.length||!q.length||!cat?.proche?hit:find(t=>cat.proche(t,q.join(' ')));
   const c=(a,b)=>s(a).localeCompare(s(b),'fr',{sensitivity:'base',numeric:true}),art=(a,b)=>c(a.artist,b.artist)||c(a.year,b.year)||c(a.title,b.title);
@@ -307,7 +307,7 @@ function drawDet(){const r=by(openId);if(!r){$('ddet').close();return}if(detSnap
    el('div',{className:'det'},assets&&!ro?el('button',{type:'button',className:'tap',on:()=>covers(r.id)},cover(r),r.cover?'Changer la pochette':'Choisir une pochette'):cover(r),el('div',{},!w&&stars,
     !ro&&el('div',{className:'row'},...(w?[el('button',{className:'full',textContent:'Je l’ai trouvé',on:()=>{$('ddet').close();edit(r.id,'collection')}})]
      :[el('button',{className:'full',textContent:'Noter une écoute',on:()=>listen(r)}),el('button',{textContent:r.fav?'Retirer des favoris':'Favori',on:()=>patch(r,{fav:!r.fav})}),r.lentTo?el('button',{textContent:'Il est rendu',on:()=>patch(r,{lentTo:'',lentOn:''},'Disque rendu')}):el('button',{textContent:'Prêter',on:()=>{lf.hidden=!lf.hidden;if(!lf.hidden)li.focus()}})]).filter(Boolean)),lf,
-    el('dl',{},...dd('Prêté à',r.lentTo&&`${r.lentTo}, depuis le ${fdate(r.lentOn)}`),...dd('Appartient',r.owner),...dd('Année',s(r.year)),...dd('Genre',r.genre),...dd('Label',r.label),...dd('Format',r.format),...dd('Disque',r.media&&COND[r.media]),...dd('Pochette',r.sleeve&&COND[r.sleeve]),...dd('Acheté le',r.bought&&fdate(r.bought)),...dd('Rangé',r.place),...dd('Écoutes',!w&&(P.length?`${P.length}, la dernière le ${fdate(P.at(-1))}`:'Aucune')),...dd('Notes',r.notes)),
+    el('dl',{},...dd('Prêté à',r.lentTo&&`${r.lentTo}, depuis le ${fdate(r.lentOn)}`),...dd('Appartient',r.owner),...dd('Année',s(r.year)),...dd('Genre',r.genre),...dd('Label',r.label),...dd('Format',r.format),...dd('Référence',r.ref),...dd('Disque',r.media&&COND[r.media]),...dd('Pochette',r.sleeve&&COND[r.sleeve]),...dd('Acheté le',r.bought&&fdate(r.bought)),...dd('Rangé',r.place),...dd('Écoutes',!w&&(P.length?`${P.length}, la dernière le ${fdate(P.at(-1))}`:'Aucune')),...dd('Notes',r.notes)),
     !ro&&el('div',{className:'row'},el('button',{textContent:'Modifier',on:()=>{$('ddet').close();edit(r.id)}}),el('button',{className:'err',textContent:'Supprimer',on:()=>del(r)})),w&&shops(r))),trackList(r))}
 async function del(r){const{id,snap,...d}=r;try{await write(()=>col.doc(id).delete());$('ddet').close();let kept=false;toast('Disque supprimé',()=>{kept=true;write(()=>col.doc(id).set(d)).catch(e=>toast(why(e)))});if(r.cover&&assets)setTimeout(()=>{if(!kept&&!by(id))assets.delete(r.cover).catch(()=>{})},9000)}catch(e){toast(why(e))}}
 
@@ -315,12 +315,12 @@ async function del(r){const{id,snap,...d}=r;try{await write(()=>col.doc(id).dele
 function prev(){const r=by(editId)||{};const has=photoUrl||(!noPhoto&&r.cover),c=cover({title:$('f-title').value||'Titre',artist:$('f-artist').value,cover:noPhoto?'':r.cover,src:photoUrl});
   $('pv').replaceChildren(assets?el('button',{type:'button',className:'tap','aria-label':'Choisir la pochette',on:()=>covers()},c):c);$('pick').hidden=!assets;$('pick').textContent=has?'Changer la pochette':'Choisir la pochette';
   $('scan').hidden=$('vlook').hidden=!cat;
-  if(!busy)$('ph').textContent=cat?'Scanne le code-barres, ou cherche le disque juste en dessous.':'Commence par l’artiste et le titre.'}
+  if(!busy)$('ph').textContent=cat?'Scanne le code-barres, ou écris un nom ou un code juste en dessous.':'Commence par l’artiste et le titre.'}
 function edit(id=null,list){editId=id;const r=by(id)?{...by(id),...(list?{list,bought:by(id).bought||today()}:{})}:{list:list||(view()==='envies'?'envies':'collection'),format:'LP',owner:owners[0]};
   opts('f-owner',[['','Non précisé'],...allOwners().map(x=>[x,x]),['+','Autre étiquette…']]);$('f-other').value='';$('wother').hidden=true;
-  for(const f of FIELDS)$('f-'+f).value=s(r[f]);$('f-tracks').value=tracksWas=tracksText(tracks(r));from=null;
+  for(const f of FIELDS)$('f-'+f).value=s(r[f]);$('f-tracks').value=tracksWas=tracksText(tracks(r));from=null;autoRef='';
   if(!$('f-format').value)$('f-format').value='Autre';if(!$('f-list').value)$('f-list').value='collection';
-  photo=null;photoAuto=noPhoto=false;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';$('ferr').textContent='';$('look').value='';$('lk').textContent='';clearTimeout(typing);seek++;busy=false;$('found').hidden=true;$('plus').open=!!id&&['label','media','sleeve','bought','place','notes'].some(f=>s(r[f]));$('fh').textContent=!id?'Nouveau disque':list?'Dans ta collection':'Modifier la fiche';prev();if(!$('dform').open)$('dform').showModal();$('dform').scrollTop=0}
+  photo=null;photoAuto=noPhoto=false;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl='';$('ferr').textContent='';$('look').value='';$('lk').textContent='';clearTimeout(typing);seek++;busy=false;$('found').hidden=true;$('plus').open=!!id&&['label','media','sleeve','bought','place','notes','ref'].some(f=>s(r[f]));$('fh').textContent=!id?'Nouveau disque':list?'Dans ta collection':'Modifier la fiche';prev();if(!$('dform').open)$('dform').showModal();$('dform').scrollTop=0}
 async function shrink(f){const b=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,1000/Math.max(b.width,b.height)),c=el('canvas',{width:Math.round(b.width*k),height:Math.round(b.height*k)});c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();return new Promise((y,n)=>c.toBlob(x=>x?y(x):n(Error()),'image/jpeg',.85))}
 $('pick').onclick=()=>covers();$('file1').onclick=()=>$('file').click();
 /* Recherche dans le catalogue et caméra : seulement dans l'appli Android. */
@@ -328,15 +328,21 @@ const say=(t,b=false)=>{busy=!!t;$('ph').textContent=t;$('scan').disabled=b;if(!
 const setPhoto=(b,auto=false)=>{photo=b;photoAuto=auto;noPhoto=false;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=URL.createObjectURL(b);prev()};
 const has=x=>all.find(r=>norm(r.title)===norm(x.title)&&norm(r.artist)===norm(x.artist));
 /* `tell` affiche l'avancement : sous le champ de recherche, ou à côté des boutons pour un scan. */
+/* Un code tapé ou scanné reste sur la fiche, même si aucun catalogue ne le connaît : on reconnaîtra le disque la prochaine fois. */
+let autoRef='';
+const digits=t=>s(t).replace(/[\s.-]/g,''), isCode=c=>/^\d{12,13}$/.test(c)&&[...c.padStart(13,'0')].reduce((a,x,i)=>a+x*(i%2?3:1),0)%10===0;
+function byCode(c,tell){seek++;const same=x=>digits(x).replace(/^0+/,'')===c.replace(/^0+/,''),r=all.find(r=>r.ref&&r.id!==editId&&same(r.ref));$('f-ref').value=c;autoRef='';
+  if(r){$('found').hidden=true;tell(`Ce code est déjà celui de « ${s(r.title)||s(r.artist)} », dans ${r.list==='envies'?'tes envies':'ta collection'}.`);return}
+  find(async()=>{const x=await cat.code(c);return Object.assign(x.trouves,{nom:x.nom})},`Aucun catalogue ne connaît le code ${c}. Je le garde sur la fiche : cherche maintenant le disque par son nom.`,tell)}
 let moved=0,was=[]; // la liste vient de changer : on ignore un toucher si un autre disque a pris la place de celui visé
 async function find(f,none,tell){const n=++seek;tell('Recherche en cours…',true);
   try{let L;for(let i=0;;i++)try{L=await f();break}catch(e){if(n!==seek)return;if(i===2||!navigator.onLine)throw e;tell('Les catalogues sont débordés, je réessaie…',true);await wait(2500);if(n!==seek)return}
     if(n!==seek)return;$('found').hidden=!L.length;if(!L.length){tell(none);return}tell(L.nom?`Lu : ${L.nom}. Touche le bon disque.`:'Touche le bon disque pour remplir la fiche.');
-    const show=L=>$('found').replaceChildren(...L.map((x,i)=>{const d=has(x);return el('button',{type:'button',on:()=>{if(Date.now()-moved>350||was[i]===ikey(x))choose(x)}},cover({title:x.title,artist:x.artist,src:x.vignettes}),el('span',{},el('strong',{textContent:x.title}),el('small',{textContent:x.artist}),el('small',{textContent:[x.year,x.label,x.pays,x.sorte??(x.vinyle?x.format:'pas un vinyle')].filter(Boolean).join(', ')}),d&&el('small',{className:'own',textContent:d.list==='envies'?'Déjà dans tes envies':'Déjà dans ta collection'})))}));
+    const show=L=>$('found').replaceChildren(...L.map((x,i)=>{const d=has(x);return el('button',{type:'button',on:()=>{if(Date.now()-moved>350||was[i]===ikey(x))choose(x)}},cover({title:x.title,artist:x.artist,src:x.vignettes}),el('span',{},el('strong',{textContent:x.title}),el('small',{textContent:x.artist}),el('small',{textContent:[x.year,x.label,x.ref,x.pays,x.sorte??(x.vinyle?x.format:'pas un vinyle')].filter(Boolean).join(', ')}),d&&el('small',{className:'own',textContent:d.list==='envies'?'Déjà dans tes envies':'Déjà dans ta collection'})))}));
     show(L);$('found').scrollTop=0;if(L.suite){tell('Touche le bon disque. J’en cherche encore…');L.suite.then(M=>{if(n!==seek)return;if(M?.length&&!$('found').scrollTop){was=L.map(ikey);show(M);moved=Date.now()}tell('Touche le bon disque pour remplir la fiche.')})}}
   catch{if(n===seek){$('found').hidden=true;tell(navigator.onLine?'Les catalogues de disques sont débordés, ça ne vient pas de ta connexion. Réessaie dans une minute.':'Pas de connexion internet. Tu peux remplir la fiche à la main.')}}
   finally{if(n===seek)$('scan').disabled=false}}
-async function choose(x){const n=++seek;from={key:norm(x.artist)+'|'+norm(x.title),mbGroup:s(x.groupe),mbRelease:s(x.id)};$('found').hidden=true;$('lk').textContent='';$('look').blur();for(const k of['artist','title','year','label'])$('f-'+k).value=s(x[k])||(k==='label'||k==='year'?'':$('f-'+k).value);if(x.format)$('f-format').value=x.format;
+async function choose(x){const n=++seek;from={key:norm(x.artist)+'|'+norm(x.title),mbGroup:s(x.groupe),mbRelease:s(x.id)};$('found').hidden=true;$('lk').textContent='';$('look').blur();for(const k of['artist','title','year','label'])$('f-'+k).value=s(x[k])||(k==='label'||k==='year'?'':$('f-'+k).value);if(x.format)$('f-format').value=x.format;if(!$('f-ref').value||$('f-ref').value===autoRef)autoRef=$('f-ref').value=s(x.ref);
   const auto=photo?photoAuto:!by(editId)?.cover||by(editId).coverAuto;if(photo&&photoAuto){photo=null;URL.revokeObjectURL(photoUrl);photoUrl=''}
   if(x.genre)$('f-genre').value=x.genre;say('Je récupère la pochette…');$('dform').scrollTop=0;
   let shown=null;const pic=async b=>{if(n!==seek||shown||!auto)return;shown=b;try{const i=await shrink(b);if(n===seek){setPhoto(i,true);say('Je complète la fiche. Tu peux déjà l’enregistrer.')}}catch{}};
@@ -350,7 +356,8 @@ async function complete(id,i,was){const r=by(id);if(!r||!i)return;const p={};if(
   if(i.photo&&assets&&!r.cover&&!r.coverOff)Object.assign(p,{cover:(await assets.upload(await shrink(i.photo),{type:'image/jpeg'})).id,coverAuto:true});
   if(Object.keys(p).length&&by(id))await col.doc(id).update(p)}
 const under=(t,b)=>{$('lk').textContent=t;if(!b)$('scan').disabled=false};
-const lookup=()=>{clearTimeout(typing);const q=$('look').value.trim();if(q.length<2){seek++;$('found').hidden=true;under('');return}find(()=>cat.chercher(q),'Aucun disque trouvé. Essaie avec moins de mots, ou remplis à la main.',under)};
+const lookup=()=>{clearTimeout(typing);const q=$('look').value.trim();if(q.length<2){seek++;$('found').hidden=true;under('');return}const c=digits(q);if(isCode(c)){byCode(c,under);return}
+  find(()=>cat.chercher(q),/^\d{9,}$/.test(c)?'Aucun disque avec ce numéro. Vérifie les chiffres : un code-barres en a 12 ou 13.':'Aucun disque trouvé. Essaie avec moins de mots, ou remplis à la main.',under)};
 $('look').oninput=()=>{clearTimeout(typing);typing=setTimeout(lookup,$('look').value.trim()?450:0)};
 $('look').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lookup();$('look').blur()}};
 
@@ -455,7 +462,7 @@ $('cq').oninput=()=>{clearTimeout(ctyping);ctyping=setTimeout(coverSearch,700)};
 $('cq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();coverSearch();$('cq').blur()}};
 $('dcov').addEventListener('close',()=>{cseek++;clearTimeout(ctyping)});
 $('nopic').onclick=()=>putCover(null);
-$('scan').onclick=async()=>{try{const c=await cat.camera('code');if(c&&$('dform').open){$('look').value='';$('lk').textContent='';clearTimeout(typing);find(async()=>{const r=await cat.code(c);return Object.assign(r.trouves,{nom:r.nom})},`Le code ${c} n’est pas dans le catalogue. Cherche le disque par son nom, juste en dessous.`,say)}}catch{say('La caméra n’est pas accessible. Autorise-la dans les réglages du téléphone.')}};
+$('scan').onclick=async()=>{try{const c=await cat.camera('code');if(c&&$('dform').open){$('look').value='';$('lk').textContent='';clearTimeout(typing);byCode(c,say)}}catch{say('La caméra n’est pas accessible. Autorise-la dans les réglages du téléphone.')}};
 $('shot').onclick=async()=>{try{const b=await cat.camera('photo');if(b)await putCover(b)}catch{$('cs').textContent='La caméra n’est pas accessible. Autorise-la dans les réglages du téléphone.'}};
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let b;try{b=await shrink(f)}catch{toast('Cette image ne s’ouvre pas. Essaie en JPEG ou PNG.');return}await putCover(b)};
 $('f-owner').onchange=()=>{$('wother').hidden=$('f-owner').value!=='+';if(!$('wother').hidden)$('f-other').focus()};
