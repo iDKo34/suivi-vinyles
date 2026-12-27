@@ -1,0 +1,24 @@
+== publie premier
+
+== publie deuxieme
+
+== publie retour
+text="Annuler" text="Année" text="Appartient" text="Artiste" text="Chercher dans le catalogue" text="Choisir la pochette" text="Enregistrer" text="Fermer" text="Format" text="Genre" text="Liste" text="Mes vinyles" text="Nouveau disque" text="Plus de détails" text="Scanne le code-barres, ou écris un nom ou un code juste en dessous." text="Scanner le code" text="Titre" 
+Performing Streamed Install
+Success
+DISQUES GARDÉS
+12-27 11:03:04.304  6619  6619 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 11:03:04.309  6619  6619 I AndroidRuntime: Using default boot image
+12-27 11:03:04.309  6619  6619 I AndroidRuntime: Leaving lock profiling enabled
+12-27 11:03:04.434  6619  6619 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 11:03:05.468  6619  6619 D AndroidRuntime: Shutting down VM
+12-27 11:03:29.420  6830  6830 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 11:03:29.424  6830  6830 I AndroidRuntime: Using default boot image
+12-27 11:03:29.424  6830  6830 I AndroidRuntime: Leaving lock profiling enabled
+12-27 11:03:29.503  6830  6830 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 11:03:30.553  6830  6830 D AndroidRuntime: Shutting down VM
+12-27 11:03:35.468  6850  6850 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 11:03:35.472  6850  6850 I AndroidRuntime: Using default boot image
+12-27 11:03:35.472  6850  6850 I AndroidRuntime: Leaving lock profiling enabled
+12-27 11:03:35.558  6850  6850 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 11:03:36.587  6850  6850 D AndroidRuntime: Shutting down VM
