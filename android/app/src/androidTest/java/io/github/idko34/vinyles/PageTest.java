@@ -202,4 +202,28 @@ public class PageTest {
         attend("window.res", 60);
         assertEquals("true", js("res.apk===" + BuildConfig.VERSION_CODE + "&&res.page>0&&!res.prete"));
     }
+
+    /** Les vrais vinyles d'un artiste, une envie ajoutée depuis la liste, puis la collection affichée en liste. */
+    @Test public void vinylesParArtiste() throws Exception {
+        ouvre();
+        attend("document.getElementById('add')&&!document.getElementById('add').hidden", 60);
+        js("location.hash='#envies'");
+        attend("[...document.querySelectorAll('#void button')].some(b=>b.textContent==='Chercher par artiste')", 20);
+        js("[...document.querySelectorAll('#void button')].find(b=>b.textContent==='Chercher par artiste').click()");
+        js("(e=>{e.value='daft punk';e.dispatchEvent(new Event('input'))})(document.getElementById('aq'))");
+        attend("[...document.querySelectorAll('.alb strong')].some(x=>x.textContent==='Discovery')&&/^Daft Punk.* vinyles/.test(document.getElementById('as').textContent)", 240);
+        photo("12-artiste");
+        js("[...document.querySelectorAll('.alb')].find(x=>x.querySelector('strong').textContent==='Discovery').querySelector('button').click()");
+        attend("['Fnac','Discogs','eBay'].every(n=>[...document.querySelectorAll('.alb .act button')].some(b=>b.textContent===n))", 10);
+        js("[...document.querySelectorAll('.alb button')].find(b=>b.textContent==='Ajouter à mes envies').click()");
+        attend("[...document.querySelectorAll('.alb')].some(x=>x.textContent.includes('Discovery')&&x.textContent.includes('Dans tes envies'))", 20);
+        js("document.querySelector('.alb [aria-expanded=true]').scrollIntoView()");
+        photo("13-envie");
+        js("document.getElementById('dart').close()");
+        attend("[...document.querySelectorAll('.card')].some(c=>c.textContent.includes('Discovery')&&c.querySelector('img')?.naturalWidth>0)", 200);
+        js("document.getElementById('mode').click()");
+        attend("document.getElementById('wall').classList.contains('rows')&&localStorage.getItem('vue')==='liste'", 10);
+        photo("14-liste");
+        js("document.getElementById('mode').click()");
+    }
 }

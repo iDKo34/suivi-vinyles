@@ -234,6 +234,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void relance() { runOnUiThread(() -> { if (!isDestroyed()) { maj = new Maj(MainActivity.this); web.loadUrl(HOME); } }); }
         /** Ouvre la page de téléchargement de l'APK dans le navigateur. */
         @JavascriptInterface public void telecharge() { runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://idko34.github.io/suivi-vinyles/vinyles.apk"))); } catch (ActivityNotFoundException ignored) { } }); }
+        /** Ouvre une page dans le navigateur, par exemple la recherche d'une boutique. */
+        @JavascriptInterface public void lien(String url) {
+            Uri u = Uri.parse(url);
+            if (!"https".equals(u.getScheme())) return;
+            runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)); } catch (ActivityNotFoundException ignored) { } });
+        }
         @JavascriptInterface public String tout() { return disques.tout().toString(); }
         @JavascriptInterface public boolean pose(String id, String corps) { return disques.pose(id, corps); }
         @JavascriptInterface public void retire(String id) { disques.retire(id); }
